@@ -16,7 +16,9 @@ permissions:
   actions: read
 jobs:
   compile-original-supertux:
-    runs-on: ubuntu-latest
+    # Ubuntu 26.04's toolchain fails simplesquirrel with an incomplete
+    # exception_ptr. 24.04 is the image this WASM build last compiled on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v7
