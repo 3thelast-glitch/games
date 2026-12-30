@@ -664,7 +664,12 @@ test('Morris UI switches from placing to capturing and protects pieces in a mill
   state = morrisEngine.apply(state, move!);
   view.rerender(<MorrisBoard state={state} disabled={false} onMove={(m) => (move = m)} t={t} />);
   assert.ok(view.getByText('morrisCaptureHint'));
-  assert.ok((view.getByRole('button', { name: 'player2 9' }) as HTMLButtonElement).disabled);
+  // Morris upgrade (Claude P0): a protected piece is no longer disabled —
+  // tapping it answers with the reason and flashes its mill, so no tap is
+  // ever silent. The capture itself remains restricted to legal targets.
+  fireEvent.click(view.getByRole('button', { name: 'player2 9' }));
+  assert.deepEqual(move, { kind: 'place', to: 2 });
+  assert.ok(view.getByText('mrProtected'));
   fireEvent.click(view.getByRole('button', { name: 'player2 5' }));
   assert.deepEqual(move, { kind: 'capture', at: 4 });
 });

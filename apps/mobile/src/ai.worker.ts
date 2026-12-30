@@ -9,6 +9,8 @@ import type { DominoesState } from '../../../packages/games/dominoes/state.ts';
 import { chooseNavalMove } from '../../../packages/games/naval-battle/ai.ts';
 import { chooseConnectFourExpertMove } from '../../../packages/games/connect-four/expert.ts';
 import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
+import { chooseMorrisExpertMove } from '../../../packages/games/nine-mens-morris/ai.ts';
+import type { MorrisState } from '../../../packages/games/nine-mens-morris/state.ts';
 import type { NavalBattleState } from '../../../packages/games/naval-battle/state.ts';
 
 self.onmessage = (
@@ -37,6 +39,10 @@ self.onmessage = (
             })
           : state.gameId === 'connectFour'
             ? chooseConnectFourExpertMove(state as ConnectFourState, difficulty)
+          : state.gameId === 'nineMensMorris'
+            ? difficulty === 'hard'
+              ? chooseMorrisExpertMove(state as MorrisState, difficulty)
+              : chooseMove(games.get(state.gameId), state, difficulty)
           : state.gameId === 'dominoes'
             ? chooseDominoMove(state as DominoesState, difficulty)
             : state.gameId === 'navalBattle'
