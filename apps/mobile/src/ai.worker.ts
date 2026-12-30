@@ -9,6 +9,8 @@ import type { DominoesState } from '../../../packages/games/dominoes/state.ts';
 import { chooseNavalMove } from '../../../packages/games/naval-battle/ai.ts';
 import { chooseConnectFourExpertMove } from '../../../packages/games/connect-four/expert.ts';
 import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
+import { chooseGomokuExpertMove } from '../../../packages/games/gomoku/ai.ts';
+import type { GomokuState } from '../../../packages/games/gomoku/state.ts';
 import type { NavalBattleState } from '../../../packages/games/naval-battle/state.ts';
 
 self.onmessage = (
@@ -37,6 +39,10 @@ self.onmessage = (
             })
           : state.gameId === 'connectFour'
             ? chooseConnectFourExpertMove(state as ConnectFourState, difficulty)
+          : state.gameId === 'gomoku'
+            ? difficulty === 'hard'
+              ? chooseGomokuExpertMove(state as GomokuState, difficulty)
+              : chooseMove(games.get(state.gameId), state, difficulty)
           : state.gameId === 'dominoes'
             ? chooseDominoMove(state as DominoesState, difficulty)
             : state.gameId === 'navalBattle'

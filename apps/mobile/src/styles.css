@@ -3684,8 +3684,81 @@ td:first-child {
 }
 .gomoku-board {
   grid-template-columns: repeat(15, 1fr);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: visible;
+}
+.gomoku-wrap {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  grid-template-rows: 20px 1fr;
   min-width: 376px;
-  background: #997e59;
+  padding: 8px 10px 10px 6px;
+  border: 1px solid #7a5c33;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #c79f66, #a87f4c 60%, #966f3d);
+  box-shadow: 0 10px 22px #00000055;
+}
+.gomoku-corner {
+  grid-column: 1;
+  grid-row: 1;
+}
+.gomoku-coords-top {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  align-items: center;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #54432a;
+}
+.gomoku-coords-left {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(15, 1fr);
+  align-items: center;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #54432a;
+}
+.hoshi-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #42331f;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.gomoku-threat {
+  border: 1px solid;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+.gomoku-threat.threat-win {
+  background: #123324;
+  color: #7fe0a8;
+  border-color: #7fe0a855;
+}
+.gomoku-threat.threat-block {
+  background: #3a2413;
+  color: #f5c877;
+  border-color: #e9a23b66;
+}
+.gomoku-threat.threat-info {
+  background: #1d2a3a;
+  color: #9ecbff;
+  border-color: #5b8cff55;
 }
 .intersection {
   background:
