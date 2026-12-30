@@ -22,12 +22,12 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@capacitor/android": "8.5.1",
+    "@capacitor/android": "8.7.2",
     "@capacitor/app": "8.1.1",
     "@capacitor/browser": "8.0.4",
-    "@capacitor/core": "8.5.1",
+    "@capacitor/core": "8.7.2",
     "@capacitor/haptics": "8.0.2",
-    "@capacitor/ios": "8.5.1",
+    "@capacitor/ios": "8.7.2",
     "@capacitor/preferences": "8.0.1",
     "jose": "6.2.11",
     "react": "19.2.8",
@@ -36,7 +36,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.1",
+    "@capacitor/cli": "8.7.2",
     "@playwright/test": "1.55.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.7",
@@ -51,13 +51,14 @@
     "prettier": "3.9.6",
     "tsx": "4.23.13",
     "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.4.6"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
   },
   "overrides": {
     "uuid": "11.1.1",
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "glob": "14.0.9"
   }
 }
