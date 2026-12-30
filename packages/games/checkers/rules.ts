@@ -11,6 +11,16 @@ import {
   type CheckersState,
   type CheckersMove,
 } from './state.ts';
+/**
+ * NAQLA house variant — American/English draughts (WCDF-aligned), documented
+ * explicitly so the digital rules are never mistaken for another code:
+ * short kings (one diagonal step; captures jump exactly two squares), men
+ * capture forwards only, captures are mandatory and chains are played out
+ * under `forcedFrom`, there is NO maximum-capture rule (any capture may be
+ * chosen), and promotion ends the turn. Draws: threefold repetition and a
+ * 40-move counter that advances only on king non-capture moves (80 plies),
+ * both declared automatically.
+ */
 const dark = (i: number) =>
   Number.isInteger(i) && i >= 0 && i < 64 && (Math.floor(i / 8) + (i % 8)) % 2 === 1;
 export function parseCheckersMove(input: unknown): CheckersMove {
