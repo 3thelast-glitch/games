@@ -18,7 +18,9 @@ concurrency:
 jobs:
   chromium-full:
     if: github.event_name != 'pull_request' || github.head_ref == 'feat/target-games-visual-overhaul' || github.head_ref == 'feat/naval-battle'
-    runs-on: ubuntu-latest
+    # Playwright 1.55.1 rejects install --with-deps on ubuntu-latest (26.04).
+    # 24.04 is the image this matrix last passed on (2026-11-09).
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -66,7 +68,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [webkit, firefox]
-    runs-on: ubuntu-latest
+    # Same Playwright 1.55.1 / Ubuntu 26.04 install failure as chromium-full.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

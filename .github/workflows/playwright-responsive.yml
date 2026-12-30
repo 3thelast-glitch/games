@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   responsive-smoke:
-    runs-on: ubuntu-latest
+    # Playwright 1.55.1 rejects install --with-deps on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -46,7 +47,8 @@ jobs:
           retention-days: 14
 
   firefox-geometry:
-    runs-on: ubuntu-latest
+    # Playwright 1.55.1 rejects install --with-deps on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

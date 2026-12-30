@@ -16,7 +16,10 @@ permissions:
   actions: read
 jobs:
   compile-original-supertux:
-    runs-on: ubuntu-latest
+    # Last green compile (run 40112292400, 2026-10-24) used Ubuntu 24.04 and
+    # Emscripten 6.0.13. `latest` is now 7.0.4, whose libc++ rejects
+    # simplesquirrel's exception_ptr use.
+    runs-on: ubuntu-24.04
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v7
@@ -39,8 +42,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git cmake ninja-build build-essential curl zip rsync
           git clone https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install latest
-          "$RUNNER_TEMP/emsdk/emsdk" activate latest
+          "$RUNNER_TEMP/emsdk/emsdk" install 6.0.13
+          "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.13
           vcpkg integrate install
       - name: Build original SuperTux with REAL SDL3_image and strict link symbols
         run: |
@@ -58,7 +61,8 @@ jobs:
 
   original-supertux-offline:
     needs: compile-original-supertux
-    runs-on: ubuntu-latest
+    # Playwright 1.55.1 rejects install --with-deps on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
       VITE_SERVER_URL: ''

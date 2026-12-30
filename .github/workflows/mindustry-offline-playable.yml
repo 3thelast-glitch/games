@@ -19,7 +19,8 @@ permissions:
 
 jobs:
   original-mindustry-offline:
-    runs-on: ubuntu-latest
+    # Playwright 1.55.1 rejects install --with-deps on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       VITE_SERVER_URL: ''
