@@ -3796,3 +3796,95 @@ td:first-child {
   white-space: nowrap;
   border: 0;
 }
+/* ——— Nine Men's Morris (Neon spec, approved 2026-12-31): carved walnut slab, brass inlay, Claude two-line status bar ——— */
+.mr-bar {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 58px; padding: 6px 14px; margin: 8px 0 10px; border-radius: 12px;
+  background: #211d1b; border: 1px solid #38302c; color: #f5efe6;
+  transition: background .18s, border-color .18s;
+}
+.mr-bar-move { border-color: #4a403a; }
+.mr-bar-fly { background: #1e2936; border-color: #4a7ba7; color: #cfe6ff; }
+.mr-bar-capture { background: #3d1f1c; border-color: #e05a47; color: #ffd6d1; }
+.mr-bar-main { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 700; line-height: 1.4; }
+.mr-bar-sub { font-size: 12px; font-weight: 500; opacity: .85; line-height: 1.5; text-align: center; }
+.mr-steps { display: inline-flex; gap: 5px; }
+.mr-steps i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .6; }
+.mr-steps i.done { background: currentColor; opacity: 1; }
+.mr-steps i.now { background: #e05a47; border-color: #e05a47; opacity: 1; box-shadow: 0 0 0 3px rgba(224,90,71,.25); }
+.mr-strip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; }
+.mr-who { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #f5efe6; min-width: 76px; }
+.mr-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.mr-dot.mr-navy { background: #1e2d40; border: 1px solid #6e8cae; }
+.mr-dot.mr-ivory { background: #f3e8d2; border: 1px solid #c7b291; }
+.mr-reserve { display: flex; align-items: center; }
+.mr-mini { width: 14px; height: 14px; border-radius: 50%; margin-inline-start: -4px; box-shadow: 0 1px 2px rgba(0,0,0,.5); flex: none; }
+.mr-mini:first-child, .mr-slot:first-child { margin-inline-start: 0; }
+.mr-mini.mr-navy { background: radial-gradient(circle at 33% 25%, #33507a, #1e2d40 70%); border: 1px solid #6e8cae; }
+.mr-mini.mr-ivory { background: radial-gradient(circle at 33% 25%, #fffdf7, #f3e8d2 70%); border: 1px solid #c7b291; }
+.mr-mini.mr-cap { width: 12px; height: 12px; }
+.mr-slot { width: 14px; height: 14px; border-radius: 50%; border: 1px dashed #6b5a48; margin-inline-start: -4px; opacity: .45; flex: none; }
+.mr-tray { display: flex; align-items: center; margin-inline-start: auto; }
+.mr-fly-badge { background: #1e2936; border: 1px solid #4a7ba7; color: #cfe6ff; font-size: 11px; font-weight: 700;
+  height: 18px; padding: 0 7px; border-radius: 9px; display: flex; align-items: center; }
+.mr-badge { direction: ltr; background: #2a2420; border: 1px solid #4a3f38; color: #e6b84c; font-weight: 700;
+  font-size: 13px; height: 22px; padding: 0 9px; border-radius: 11px; display: flex; align-items: center; }
+.mr-frame { background: #2a1f1a; border: 1px solid #3d2e27; border-radius: 12px;
+  padding: 8px 8px 24px 26px; box-shadow: 0 12px 28px rgba(0,0,0,.45), inset 0 1px 0 #4a382f; margin: 2px 0; }
+.mr-gridwrap { position: relative; }
+.mr-board { position: relative; width: 100%; aspect-ratio: 1; border: 2px solid #1a120e; border-radius: 4px;
+  background: radial-gradient(circle, #68493a, #5a3e30 55%, #4c3327); overflow: hidden; }
+.mr-board::before { content: ''; position: absolute; inset: 0; opacity: .05; pointer-events: none;
+  background: repeating-linear-gradient(93deg, #000 0 2px, transparent 2px 7px); }
+.mr-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr-under .mr-groove { stroke: #2e1e16; stroke-width: .093; opacity: .65; }
+.mr-under .mr-inlay { stroke: #c9b18a; stroke-width: .046; }
+.mr-under .mr-well { fill: #3b281e; stroke: #c9b18a; stroke-width: .026; }
+.mr-rails { pointer-events: none; }
+.mr-rail-glow { stroke: #e6b84c; stroke-width: .185; opacity: .25; stroke-linecap: round; }
+.mr-rail-core { stroke: #e6b84c; stroke-width: .074; stroke-linecap: round; }
+.mr-rail-flash { stroke: #e05a47; stroke-width: .09; stroke-linecap: round; animation: mr-flash .3s ease 3; }
+.mr-ghost-ring { fill: none; stroke: rgba(201,177,138,.5); stroke-width: .03; }
+.mr-cap-ring { fill: rgba(224,90,71,.15); stroke: #e05a47; stroke-width: .03; }
+@keyframes mr-flash { 50% { opacity: .15; } }
+.mr-point { position: absolute; transform: translate(-50%, -50%); width: 11.5%; aspect-ratio: 1; padding: 0;
+  display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; z-index: 2; }
+.mr-point:disabled { cursor: default; }
+.mr-piece { position: relative; width: 84%; aspect-ratio: 1; border-radius: 50%; z-index: 2;
+  box-shadow: 0 3px 4px rgba(10,6,4,.55); display: flex; align-items: center; justify-content: center; }
+.mr-piece::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 3px rgba(255,255,255,.25); }
+.mr-piece::after { content: ''; position: absolute; inset: 17%; border-radius: 50%; border: 1px solid rgba(0,0,0,.14);
+  box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.12); }
+.mr-navy { background: radial-gradient(circle at 33% 25%, #33507a, #1e2d40 68%, #14202f); border: 1.5px solid #6e8cae; }
+.mr-ivory { background: radial-gradient(circle at 33% 25%, #fffdf7, #f3e8d2 62%, #d9c49c); border: 1.5px solid #fffdf7; }
+.mr-piece.mr-mill { box-shadow: 0 3px 4px rgba(10,6,4,.55), 0 0 0 2px #e6b84c; }
+.mr-pin { width: 24%; height: 24%; border-radius: 50%; position: relative; z-index: 3; }
+.mr-pin-gold { background: #e6b84c; box-shadow: inset 0 -1px 1px rgba(0,0,0,.35); }
+.mr-pin-bronze { background: #8c5e1a; box-shadow: inset 0 -1px 1px rgba(0,0,0,.35); }
+.mr-selected .mr-piece { transform: scale(1.08); box-shadow: 0 0 0 2.5px #f2c94c, 0 4px 6px rgba(10,6,4,.55); }
+.mr-dim-protected .mr-piece { opacity: .7; }
+.mr-dim-own .mr-piece { opacity: .75; }
+.mr-halo .mr-piece { box-shadow: 0 3px 4px rgba(10,6,4,.55), 0 0 0 1.5px rgba(230,184,76,.45); }
+.mr-last-to .mr-piece { animation: mr-hop .42s cubic-bezier(.22,1,.36,1); }
+@keyframes mr-hop { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-9%) scale(1.1); } 100% { transform: translateY(0) scale(1); } }
+.mr-dot-target { position: absolute; width: 24%; aspect-ratio: 1; border-radius: 50%; z-index: 3;
+  background: rgba(242,201,76,.85); box-shadow: 0 0 0 1.5px #2a1f1a; }
+.mr-fly-ring { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed #7cc4fa; z-index: 3; }
+.mr-mill-ring { position: absolute; width: 64%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #e6b84c; z-index: 3;
+  display: flex; align-items: center; justify-content: center; }
+.mr-mill-ring::after { content: ''; width: 30%; height: 30%; border: 1.5px solid #e6b84c; transform: rotate(45deg); }
+.mr-reticle { position: absolute; width: 96%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #ff7a59; z-index: 3;
+  animation: mr-pulse 1s ease-in-out infinite; }
+.mr-reticle i { position: absolute; width: 6px; height: 6px; border: 0 solid #ff7a59; }
+.mr-reticle i:nth-child(1) { top: 1px; left: 1px; border-top-width: 2px; border-left-width: 2px; }
+.mr-reticle i:nth-child(2) { top: 1px; right: 1px; border-top-width: 2px; border-right-width: 2px; }
+.mr-reticle i:nth-child(3) { bottom: 1px; left: 1px; border-bottom-width: 2px; border-left-width: 2px; }
+.mr-reticle i:nth-child(4) { bottom: 1px; right: 1px; border-bottom-width: 2px; border-right-width: 2px; }
+@keyframes mr-pulse { 50% { transform: scale(1.07); opacity: .75; } }
+.mr-pulsing .mr-reticle, .mr-pulsing .mr-dot-target, .mr-pulsing .mr-fly-ring, .mr-pulsing .mr-mill-ring { animation: mr-pulse .3s ease 2; }
+.mr-coords { position: absolute; display: flex; color: #c8b59b; font-size: 10.5px; font-weight: 600; font-family: system-ui, sans-serif; }
+.mr-coords-ranks { flex-direction: column; justify-content: space-around; left: -21px; top: 0; bottom: 0; align-items: center; }
+.mr-coords-files { flex-direction: row; justify-content: space-around; left: 0; right: 0; bottom: -21px; }
+@media (prefers-reduced-motion: reduce) { .mr-last-to .mr-piece, .mr-reticle, .mr-rail-flash { animation: none; } }
