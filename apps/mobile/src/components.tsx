@@ -522,6 +522,28 @@ export function GameArt({ game, compact = false }: { game: string; compact?: boo
         <TowerDefenseCover />
       ) : game === 'gasStation' ? (
         <GasStationCover />
+      ) : game === 'bounce' ? (
+        <svg viewBox="0 0 480 444">
+          <defs>
+            <radialGradient id={`${id}bb`} cx="35%" cy="30%" r="80%">
+              <stop stopColor="#fef3c7" />
+              <stop offset=".55" stopColor="#f59e0b" />
+              <stop offset="1" stopColor="#92400e" />
+            </radialGradient>
+          </defs>
+          <rect x="90" y="22" width="300" height="400" rx="18" fill="#1b1917" stroke="#262320" strokeWidth="4" />
+          <line x1="130" y1="180" x2="270" y2="215" stroke="rgba(217,119,6,.25)" strokeWidth="11" strokeLinecap="round" />
+          <line x1="130" y1="180" x2="270" y2="215" stroke="#f5efe6" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="130" cy="180" r="4" fill="#f59e0b" />
+          <circle cx="270" cy="215" r="4" fill="#f59e0b" />
+          <line x1="215" y1="300" x2="345" y2="272" stroke="#e06d4f" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 7" />
+          <line x1="140" y1="345" x2="235" y2="368" stroke="rgba(217,119,6,.25)" strokeWidth="11" strokeLinecap="round" />
+          <line x1="140" y1="345" x2="235" y2="368" stroke="#f5efe6" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="140" cy="345" r="4" fill="#f59e0b" />
+          <circle cx="235" cy="368" r="4" fill="#f59e0b" />
+          <circle cx="196" cy="152" r="17" fill={`url(#${id}bb)`} stroke="rgba(253,230,138,.55)" strokeWidth="2" />
+          <text x="300" y="120" fill="#fef3c7" fontSize="30" fontWeight="800">+12</text>
+        </svg>
       ) : game === 'dotsAndBoxes' ? (
         <DotsAndBoxesArt id={id} />
       ) : game === 'dominoes' ? (

@@ -85,6 +85,7 @@ export const gameInfo = [
   { id: 'survivalBuilder', duration: '15–30', icon: '🏝️', tag: 'survivalBuilderTag', description: 'survivalBuilderDesc' },
   { id: 'towerDestiny', duration: '5–12', icon: '🏰', tag: 'towerDestinyTag', description: 'towerDestinyDesc' },
   { id: 'gasStation', duration: '10–30', icon: '⛽', tag: 'gasStationTag', description: 'gasStationDesc' },
+  { id: 'bounce', duration: '∞', icon: '●', tag: 'bounceTag', description: 'bounceDesc' },
   ...[
     { id: 'checkers', duration: '10–20', icon: '◉' },
     { id: 'gomoku', duration: '5–15', icon: '✣' },

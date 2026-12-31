@@ -9,6 +9,7 @@ import { arithmeticaEn, arithmeticaAr } from './arithmetica-i18n.ts';
 import { survivalBuilderEn, survivalBuilderAr } from './survival-builder-i18n.ts';
 import { towerDestinyEn, towerDestinyAr } from './tower-destiny-i18n.ts';
 import { gasStationEn, gasStationAr } from './gas-station-i18n.ts';
+import { bounceEn, bounceAr } from './bounce-i18n.ts';
 import { communityGamesEn, communityGamesAr } from './community-games-i18n.ts';
 export type Language = 'en' | 'ar';
 const en: Record<string, string> = {
@@ -22,6 +23,7 @@ const en: Record<string, string> = {
   ...survivalBuilderEn,
   ...towerDestinyEn,
   ...gasStationEn,
+  ...bounceEn,
   ...communityGamesEn,
   moveNumber: 'Move',
   practiceStatsTitle: 'Offline practice',
@@ -520,6 +522,7 @@ const ar: Record<string, string> = {
   ...survivalBuilderAr,
   ...towerDestinyAr,
   ...gasStationAr,
+  ...bounceAr,
   ...communityGamesAr,
   moveNumber: 'الحركة',
   practiceStatsTitle: 'التدريب دون إنترنت',
