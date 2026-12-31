@@ -250,7 +250,7 @@ export function MorrisBoard({ state, disabled, onMove, t }: BoardProps<MorrisSta
       <div className="mr-frame">
         <div className="mr-gridwrap">
           <div
-            className={`mr-board${pulsing ? ' mr-pulsing' : ''}`}
+            className={`mr-board morris-board${pulsing ? ' mr-pulsing' : ''}`}
             dir="ltr"
             aria-label={t('nineMensMorris')}
           >
@@ -321,7 +321,7 @@ export function MorrisBoard({ state, disabled, onMove, t }: BoardProps<MorrisSta
               return (
                 <button
                   key={i}
-                  className={`mr-point ${selected === i ? 'mr-selected' : ''} ${protectedEnemies.has(i) ? 'mr-dim-protected' : ''} ${state.capturing && owner === state.turn ? 'mr-dim-own' : ''} ${marks.to === i && owner !== null ? 'mr-last-to' : ''} ${marks.to === i && owner !== null ? 'mr-halo' : ''}`}
+                  className={`mr-point morris-point ${selected === i ? 'mr-selected' : ''} ${protectedEnemies.has(i) ? 'mr-dim-protected' : ''} ${state.capturing && owner === state.turn ? 'mr-dim-own' : ''} ${marks.to === i && owner !== null ? 'mr-last-to' : ''} ${marks.to === i && owner !== null ? 'mr-halo' : ''}`}
                   style={{ left: `${((x + 0.5) / 7) * 100}%`, top: `${((y + 0.5) / 7) * 100}%` }}
                   aria-label={`${t(owner === null ? 'emptyCell' : owner === 0 ? 'player1' : 'player2')} ${i + 1}`}
                   aria-pressed={selected === i}
