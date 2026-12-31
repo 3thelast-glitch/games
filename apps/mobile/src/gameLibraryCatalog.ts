@@ -22,6 +22,7 @@ export const gameLibraryCategories: Readonly<Record<string, Exclude<LibraryCateg
   survivalBuilder: 'casual',
   towerDestiny: 'casual',
   gasStation: 'casual',
+  bounce: 'casual',
   checkers: 'strategy',
   gomoku: 'strategy',
   nineMensMorris: 'strategy',

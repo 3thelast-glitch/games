@@ -21,7 +21,7 @@ for (const locale of [
         await expect(page.locator('html')).toHaveAttribute('dir', locale.dir);
         const scroll = page.locator('.arena-game-scroll');
         await expect(scroll).toBeVisible();
-        await expect(scroll.locator('.segmented > button')).toHaveCount(12);
+        await expect(scroll.locator('.segmented > button')).toHaveCount(13);
         await expectIntentionalScroller(scroll, 'arena game filters');
         const dimensions = await scroll.evaluate((element) => ({
           clientWidth: element.clientWidth,

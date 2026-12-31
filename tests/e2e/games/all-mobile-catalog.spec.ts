@@ -107,7 +107,7 @@ test('NAQLA library keeps 20 playable titles and clearly stages 3 upstream games
   await page.goto('/');
   const cards = page.locator('.game-grid > .game-card');
   const communityIds = ['supertux', 'freecivWeb', 'mindustry'];
-  await expect(cards).toHaveCount(23);
+  await expect(cards).toHaveCount(24);
   expect(new Set(allIds).size).toBe(20);
   for (const id of allIds) {
     await expect(page.locator('.game-card.' + id + ' .play-button')).toBeVisible();

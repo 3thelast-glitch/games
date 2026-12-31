@@ -1,0 +1,496 @@
+/* خط وكرة — Chalk & Brass chrome (Neon's spec, matching the approved mock).
+   The canvas paints the field itself; this file is DOM chrome only.
+   RTL mirrors the chrome, never the canvas (the field wrap is dir=ltr). */
+
+.bounce-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 10px 12px 14px;
+  background: #121110;
+  color: #fef3c7;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.bounce-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+
+.bounce-icon-btn {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #2e2a26;
+  background: #1c1a18;
+  color: #c8b59b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.bounce-cash {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 auto;
+  min-width: 132px;
+  height: 38px;
+  padding: 0 16px;
+  justify-content: center;
+  background: #211e1b;
+  border: 1px solid #3b342c;
+  border-radius: 999px;
+}
+
+.bounce-cash-value {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fef3c7;
+}
+
+.bounce-rate {
+  font-size: 11px;
+  color: #d97706;
+  font-variant-numeric: tabular-nums;
+}
+
+.bounce-coin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fef3c7, #f59e0b 60%, #92400e);
+  flex: 0 0 auto;
+}
+
+.bounce-coin.small {
+  width: 11px;
+  height: 11px;
+  display: inline-block;
+  vertical-align: -1px;
+}
+
+.bounce-pips {
+  display: flex;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.bounce-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #4a433b;
+}
+
+.bounce-pip.free {
+  background: #f59e0b;
+  border-color: #f59e0b;
+}
+
+.bounce-pip.used {
+  background: transparent;
+}
+
+.bounce-progress {
+  height: 3px;
+  background: #262320;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bounce-progress-fill {
+  height: 100%;
+  background: #f59e0b;
+  transition: width 300ms ease;
+}
+
+.bounce-status {
+  font-size: 12.5px;
+  color: #c8b59b;
+  text-align: center;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+}
+
+.bounce-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bounce-field-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.bounce-field {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 640;
+  background: #141311;
+  border: 2px solid #262320;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 #3a3530;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bounce-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2b2316;
+  border: 1px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  animation: bounce-banner 1.82s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes bounce-banner {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+}
+
+.bounce-countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bounce-countdown-svg {
+  width: 104px;
+  height: 104px;
+  transform: rotate(-90deg);
+}
+
+.bounce-countdown-track {
+  fill: none;
+  stroke: #3a3530;
+  stroke-width: 5;
+}
+
+.bounce-countdown-arc {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 276.5;
+  stroke-dashoffset: 0;
+  animation: bounce-countdown-arc 1.5s linear forwards;
+}
+
+@keyframes bounce-countdown-arc {
+  to {
+    stroke-dashoffset: 276.5;
+  }
+}
+
+.bounce-countdown-arrow {
+  position: absolute;
+  font-size: 30px;
+  color: #fef3c7;
+}
+
+.bounce-sheet {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 9, 8, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  z-index: 3;
+}
+
+.bounce-sheet-card {
+  position: relative;
+  width: calc(100% - 28px);
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  background: #1c1a18;
+  border: 1px solid #2e2a26;
+  border-radius: 14px;
+  padding: 16px;
+  color: #fef3c7;
+}
+
+.bounce-sheet-card h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+  text-align: center;
+}
+
+.bounce-summary h3 {
+  font-size: 12px;
+  color: #d97706;
+  margin: 8px 0 2px;
+}
+
+.bounce-summary p {
+  font-size: 12.5px;
+  color: #c8b59b;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bounce-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 13px;
+  color: #c8b59b;
+}
+
+.bounce-speed-group {
+  display: flex;
+  gap: 6px;
+}
+
+.bounce-speed-group button {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: 8px;
+  border: 1px solid #2e2a26;
+  background: #211e1b;
+  color: #8c857b;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.bounce-speed-group button.selected {
+  border-color: #f59e0b;
+  color: #fef3c7;
+  background: #2b2316;
+}
+
+.bounce-resume {
+  width: 100%;
+  padding: 13px 0;
+  border-radius: 12px;
+  border: 1.5px solid #f59e0b;
+  background: #2b2316;
+  color: #fef3c7;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bounce-exit {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #2e2a26;
+  background: transparent;
+  color: #8c857b;
+  cursor: pointer;
+}
+
+.bounce-upgrades {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bounce-upgrade {
+  flex: 1;
+  min-height: 88px;
+  border-radius: 12px;
+  padding: 9px 6px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: inherit;
+  font: inherit;
+}
+
+.bounce-upgrade.afford {
+  background-color: #2b2316;
+  border: 1.5px solid #f59e0b;
+}
+
+.bounce-upgrade.afford .bounce-upgrade-name {
+  color: #fef3c7;
+}
+
+.bounce-upgrade.afford .bounce-upgrade-cost {
+  color: #fbbf24;
+}
+
+.bounce-upgrade.afford .bounce-upgrade-level {
+  background: #f59e0b;
+  color: #211e1b;
+  font-weight: 800;
+}
+
+.bounce-upgrade.unafford {
+  background-color: #1c1a18;
+  border: 1px solid #2e2a26;
+}
+
+.bounce-upgrade.unafford .bounce-upgrade-name {
+  color: #8c857b;
+}
+
+.bounce-upgrade.unafford .bounce-upgrade-cost {
+  color: #78716c;
+}
+
+.bounce-upgrade.unafford .bounce-upgrade-level {
+  background: #2e2a26;
+  color: #8c857b;
+}
+
+.bounce-upgrade.maxed {
+  background-color: #1e241c;
+  border: 1px solid #52794a;
+}
+
+.bounce-upgrade.maxed .bounce-upgrade-name {
+  color: #a7f3d0;
+}
+
+.bounce-upgrade.maxed .bounce-upgrade-cost {
+  color: #a7f3d0;
+}
+
+.bounce-upgrade.maxed .bounce-upgrade-level {
+  background: #52794a;
+  color: #a7f3d0;
+}
+
+.bounce-upgrade.pulse {
+  animation: bounce-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes bounce-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+  to {
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+  }
+}
+
+.bounce-upgrade-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bounce-upgrade-level {
+  font-size: 10px;
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.bounce-upgrade-values {
+  font-size: 12px;
+  color: #c8b59b;
+  font-variant-numeric: tabular-nums;
+}
+
+.bounce-upgrade-cost {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bounce-upgrades-locked {
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  margin-top: 10px;
+  border: 1px dashed #2e2a26;
+  border-radius: 12px;
+  color: #78716c;
+  font-size: 12.5px;
+}
+
+@media (max-width: 360px) {
+  .bounce-page {
+    padding: 8px;
+    gap: 4px;
+  }
+
+  .bounce-upgrade-name {
+    font-size: 10.5px;
+  }
+
+  .bounce-upgrade-cost {
+    font-size: 13px;
+  }
+
+  .bounce-cash-value {
+    font-size: 18px;
+  }
+
+  .bounce-cash {
+    min-width: 110px;
+    padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bounce-upgrade.pulse,
+  .bounce-banner,
+  .bounce-countdown-arc {
+    animation: none;
+  }
+
+  .bounce-progress-fill {
+    transition: none;
+  }
+}
