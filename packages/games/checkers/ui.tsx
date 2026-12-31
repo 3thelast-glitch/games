@@ -68,7 +68,7 @@ export function CheckersBoard({ state, disabled, onMove, t }: BoardProps<Checker
       {strip(1, t('player2'))}
       <div className="ck-frame">
         <div className="ck-gridwrap">
-          <div className="classic-board ck-grid" dir="ltr" aria-label={t('checkers')}>
+          <div className="classic-board ck-grid checkers-board" dir="ltr" aria-label={t('checkers')}>
             {state.board.map((piece, i) => {
               const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
               const target = targets.includes(i),
