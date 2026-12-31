@@ -1,489 +1,486 @@
+/*
+ * Dots and Boxes — Neon refinement (advisor spec): obsidian-slate frame,
+ * flat cyan/purple edges with an under-stroke aura, dashed guide tracks,
+ * geometric owner marks (diamond / ring). No blur or drop-shadow filters
+ * anywhere on the board; motion is transform/opacity only.
+ */
 .match-page[data-game='dotsAndBoxes'],
 .dots-boxes-game {
   --dots-p0: #22d3ee;
   --dots-p0-bright: #67e8f9;
-  --dots-p0-deep: #0891b2;
+  --dots-p0-aura: rgba(34, 211, 238, 0.22);
   --dots-p1: #a855f7;
   --dots-p1-bright: #d8b4fe;
-  --dots-p1-deep: #7e22ce;
-  --dots-neutral-line: rgba(148, 163, 184, 0.62);
-  --dots-neutral-line-strong: rgba(191, 219, 254, 0.74);
-  --dots-board-border: rgba(59, 130, 246, 0.32);
+  --dots-p1-aura: rgba(168, 85, 247, 0.24);
+  --dots-frame: #171e2e;
+  --dots-catchlight: #2b3854;
+  --dots-bevel: #0a0f1a;
+  --dots-track: #273552;
+  --dots-amber: #f59e0b;
 }
 
 .dots-boxes-game {
   width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
 }
 
-/* Keep the outer HUD visually tied to the same colors as the board. */
-.match-page[data-game='dotsAndBoxes'] .player-panel {
-  border-color: rgba(100, 116, 139, 0.34);
-  background: linear-gradient(105deg, rgba(16, 24, 39, 0.96), rgba(10, 17, 29, 0.98));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.025);
+/* --- Two-line status (Claude flow spec) --- */
+.dots-status {
+  min-height: 44px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.dots-status p {
+  margin: 0;
+}
+.dots-status-primary {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text, #e2e8f0);
+  line-height: 1.35;
+}
+.dots-status-secondary {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  line-height: 1.35;
+  min-height: 1.15em;
 }
 
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-0 {
-  border-color: rgba(34, 211, 238, 0.32);
-  background:
-    linear-gradient(100deg, rgba(8, 47, 58, 0.78), rgba(10, 21, 34, 0.97));
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-1 {
-  border-color: rgba(168, 85, 247, 0.34);
-  background:
-    linear-gradient(100deg, rgba(59, 24, 87, 0.74), rgba(18, 18, 34, 0.97));
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.active.player-0 {
-  border-color: rgba(34, 211, 238, 0.78);
-  background:
-    linear-gradient(100deg, rgba(8, 70, 83, 0.86), rgba(9, 26, 40, 0.98));
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.04),
-    0 0 0 1px rgba(34, 211, 238, 0.1),
-    0 0 22px rgba(34, 211, 238, 0.1);
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.active.player-1 {
-  border-color: rgba(168, 85, 247, 0.8);
-  background:
-    linear-gradient(100deg, rgba(73, 31, 109, 0.88), rgba(28, 20, 43, 0.98));
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.04),
-    0 0 0 1px rgba(168, 85, 247, 0.11),
-    0 0 22px rgba(168, 85, 247, 0.11);
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-0 .avatar {
-  background: rgba(8, 145, 178, 0.2);
-  color: var(--dots-p0-bright);
-  border-color: rgba(34, 211, 238, 0.64);
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-1 .avatar {
-  background: rgba(126, 34, 206, 0.2);
-  color: var(--dots-p1-bright);
-  border-color: rgba(168, 85, 247, 0.66);
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-0 .player-resource strong {
-  color: var(--dots-p0-bright);
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-1 .player-resource strong {
-  color: var(--dots-p1-bright);
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-0 .player-details > span,
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-0 .player-resource small {
-  color: #8edff0;
-}
-
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-1 .player-details > span,
-.match-page[data-game='dotsAndBoxes'] .player-panel.player-1 .player-resource small {
-  color: #c6a5ed;
-}
-
-.match-page[data-game='dotsAndBoxes'] .turn-banner.player-0 {
-  color: #a5f3fc;
-}
-
-.match-page[data-game='dotsAndBoxes'] .turn-banner.player-1 {
-  color: #e9d5ff;
-}
-
-.match-page[data-game='dotsAndBoxes'] .turn-banner.player-0 .live-dot {
-  background: var(--dots-p0);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12), 0 0 14px rgba(34, 211, 238, 0.58);
-}
-
-.match-page[data-game='dotsAndBoxes'] .turn-banner.player-1 .live-dot {
-  background: var(--dots-p1);
-  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.12), 0 0 14px rgba(168, 85, 247, 0.58);
-}
-
+/* --- Scoreline bar --- */
 .dots-scoreline {
   display: flex;
-  justify-content: center;
-  gap: 0.7rem;
-  flex-wrap: wrap;
-  margin: 0.6rem 0 0.85rem;
-  font-size: 0.92rem;
-}
-
-.dots-scoreline span {
-  display: inline-flex;
-  gap: 0.45rem;
   align-items: center;
-  min-height: 40px;
-  padding: 0.45rem 0.78rem;
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 8px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: #101827;
+  border: 1px solid #232f46;
+  color: var(--text, #e2e8f0);
+  font-weight: 600;
+}
+.dots-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(12, 20, 34, 0.86);
-  color: #d8e1ee;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+  background: #131a27;
+  border: 1.5px solid #232f46;
+  color: rgba(226, 232, 240, 0.65);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  min-width: 0;
 }
-
-.dots-scoreline span.player-0 {
-  border-color: rgba(34, 211, 238, 0.34);
-  background: linear-gradient(105deg, rgba(8, 47, 58, 0.48), rgba(13, 22, 36, 0.9));
-  color: #cffafe;
-}
-
-.dots-scoreline span.player-1 {
-  border-color: rgba(168, 85, 247, 0.34);
-  background: linear-gradient(105deg, rgba(58, 24, 86, 0.48), rgba(18, 20, 35, 0.9));
-  color: #f3e8ff;
-}
-
-.dots-scoreline span.active.player-0 {
-  border-color: rgba(34, 211, 238, 0.86);
-  background: linear-gradient(105deg, rgba(8, 76, 89, 0.7), rgba(12, 28, 42, 0.94));
-  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.1), 0 0 18px rgba(34, 211, 238, 0.12);
-  transform: translateY(-1px);
-}
-
-.dots-scoreline span.active.player-1 {
-  border-color: rgba(168, 85, 247, 0.88);
-  background: linear-gradient(105deg, rgba(77, 32, 112, 0.72), rgba(28, 21, 43, 0.94));
-  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.1), 0 0 18px rgba(168, 85, 247, 0.13);
-  transform: translateY(-1px);
-}
-
-.dots-scoreline strong {
-  color: #ffffff;
-  font-size: 1.08em;
+.dots-chip strong {
+  font-size: 18px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  animation: dots-score-pop 150ms ease-out;
 }
-
+.dots-chip.active {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+.dots-chip.active.player-0 {
+  border-color: var(--dots-p0);
+}
+.dots-chip.active.player-1 {
+  border-color: var(--dots-p1);
+}
+.dots-chip.clinched {
+  border-color: var(--dots-amber);
+}
 .dots-player-mark {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  flex: 0 0 auto;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.09);
-}
-
-.dots-player-mark.player-0 {
-  background: var(--dots-p0);
-  box-shadow:
-    0 0 0 2px rgba(34, 211, 238, 0.14),
-    0 0 10px rgba(34, 211, 238, 0.62);
-}
-
-.dots-player-mark.player-1 {
-  background:
-    linear-gradient(135deg, transparent 0 30%, #f5e9ff 30% 45%, transparent 45% 100%),
-    var(--dots-p1);
-  box-shadow:
-    0 0 0 2px rgba(168, 85, 247, 0.14),
-    0 0 10px rgba(168, 85, 247, 0.62);
-}
-
-.dots-board-shell {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding: 1.25rem;
+  width: 14px;
+  height: 14px;
+  flex: none;
   box-sizing: border-box;
-  border: 1px solid var(--dots-board-border);
-  border-radius: 1.35rem;
-  background:
-    radial-gradient(circle at 50% 9%, rgba(37, 99, 235, 0.13), transparent 42%),
-    radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.055), transparent 36%),
-    linear-gradient(180deg, rgba(10, 24, 42, 0.9), rgba(7, 14, 26, 0.88));
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.035),
-    0 14px 32px rgba(0, 0, 0, 0.18);
+}
+.dots-player-mark.player-0 {
+  border: 2px solid var(--dots-p0-bright);
+  transform: rotate(45deg) scale(0.78);
+}
+.dots-player-mark.player-1 {
+  border: 2px solid var(--dots-p1-bright);
+  border-radius: 50%;
+}
+.dots-win-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #0a0f1a;
+  background: var(--dots-amber);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.dots-chain-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0a0f1a;
+  background: var(--dots-p0-bright);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.turn-1 .dots-chain-pill {
+  background: var(--dots-p1-bright);
+}
+.dots-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+  background: #171e2e;
+  border: 1px solid #2a3650;
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.dots-pill.clinched {
+  color: #fbbf24;
+  border-color: var(--dots-amber);
 }
 
+/* --- Frame and surface --- */
+.dots-board-shell {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--dots-frame);
+  border-top: 1px solid var(--dots-catchlight);
+  box-shadow:
+    inset 0 0 0 1px var(--dots-bevel),
+    0 12px 28px rgba(0, 0, 0, 0.45);
+}
 .dots-board {
   position: relative;
-  width: min(100%, 430px);
+  width: 100%;
   aspect-ratio: 1;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #121a2b 0%, #0c121e 100%);
   touch-action: manipulation;
   user-select: none;
-  border-radius: 1rem;
-}
-
-.dots-box {
-  position: absolute;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  transform: scale(0.88);
-  border: 1px solid transparent;
-  border-radius: 0.7rem;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    transform 150ms ease;
-  pointer-events: none;
-}
-
-.dots-box span {
-  display: grid;
-  place-items: center;
-  width: clamp(21px, 5vw, 29px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  font-weight: 850;
-  font-size: clamp(0.72rem, 2.7vw, 1rem);
-  color: #ffffff;
-  background: rgba(4, 10, 20, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  text-shadow: 0 1px 4px #000c;
-}
-
-.dots-box.box-owner-0 {
-  background:
-    linear-gradient(90deg, rgba(34, 211, 238, 0.13) 0 22%, transparent 22% 38%, rgba(34, 211, 238, 0.13) 38% 60%, transparent 60% 76%, rgba(34, 211, 238, 0.13) 76%),
-    rgba(8, 145, 178, 0.14);
-  border-color: rgba(34, 211, 238, 0.42);
-}
-
-.dots-box.box-owner-0 span {
-  border-color: rgba(103, 232, 249, 0.58);
-  color: #cffafe;
-  box-shadow: 0 0 13px rgba(34, 211, 238, 0.16);
-}
-
-.dots-box.box-owner-1 {
-  background:
-    repeating-linear-gradient(135deg, rgba(216, 180, 254, 0.11) 0 3px, transparent 3px 9px),
-    rgba(126, 34, 206, 0.16);
-  border-color: rgba(168, 85, 247, 0.44);
-}
-
-.dots-box.box-owner-1 span {
-  border-color: rgba(216, 180, 254, 0.58);
-  color: #f3e8ff;
-  box-shadow: 0 0 13px rgba(168, 85, 247, 0.17);
-}
-
-.dots-box.recent-box {
-  transform: scale(0.92);
-  animation: dots-box-claim 260ms ease-out;
-}
-
-.dots-edge {
-  position: absolute;
-  z-index: 3;
-  appearance: none;
-  border: 0;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  color: var(--dots-neutral-line);
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.dots-edge::after {
+/* --- Boxes --- */
+.dots-box {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.dots-box::before {
   content: '';
   position: absolute;
-  border-radius: 999px;
-  background: currentColor;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.42);
-  transition:
-    background-color 120ms ease,
-    box-shadow 120ms ease,
-    transform 120ms ease,
-    opacity 120ms ease;
+  inset: 4px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+.dots-box.box-owner-0::before {
+  background: rgba(34, 211, 238, 0.16);
+  border-color: rgba(103, 232, 249, 0.3);
+}
+.dots-box.box-owner-1::before {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(216, 180, 254, 0.3);
+}
+.dots-box.recent-box::before {
+  animation: dots-box-claim 140ms ease-out;
+}
+.dots-box.hot-box::before {
+  background: rgba(245, 158, 11, 0.08);
+}
+.dots-box.last-turn-box::before {
+  border-color: rgba(255, 255, 255, 0.38);
+}
+.dots-owner-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+.dots-owner-mark.mark-diamond {
+  border: 2px solid var(--dots-p0-bright);
+  transform: translate(-50%, -50%) rotate(45deg) scale(0.78);
+}
+.dots-owner-mark.mark-ring {
+  border: 2px solid var(--dots-p1-bright);
+  border-radius: 50%;
+}
+.dots-box.recent-box .dots-owner-mark {
+  animation: dots-mark-pop 180ms ease-out;
 }
 
+/* --- Edges: dashed guide track, flat aura under-stroke, 4px core --- */
+.dots-edge {
+  position: absolute;
+  z-index: 2;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
 .dots-edge.horizontal {
+  /* 30px hit thickness with the 16px end insets from ui.tsx keeps adjacent
+     horizontal/vertical hit boxes separated at intersections (e2e contract). */
   height: 30px;
   transform: translateY(-50%);
 }
-
-.dots-edge.horizontal::after {
-  left: -16px;
-  right: -16px;
-  top: 50%;
-  height: 6px;
-  transform: translateY(-50%);
-}
-
 .dots-edge.vertical {
   width: 30px;
   transform: translateX(-50%);
 }
-
-.dots-edge.vertical::after {
-  top: -16px;
-  bottom: -16px;
+/* Guide track (undrawn): 2px dashed, shown on the hit area's center line. */
+.dots-edge.available::before {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+  opacity: 0.6;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--dots-track) 0 4px,
+    transparent 4px 8px
+  );
+}
+.dots-edge.horizontal.available::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+.dots-edge.vertical.available::before {
+  top: 0;
+  bottom: 0;
   left: 50%;
-  width: 6px;
+  width: 2px;
+  transform: translateX(-50%);
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--dots-track) 0 4px,
+    transparent 4px 8px
+  );
+}
+/* Press/hover preview in the active player's color. */
+.dots-boxes-game.turn-0 .dots-edge.available:hover::before,
+.dots-boxes-game.turn-0 .dots-edge.available:active::before {
+  background-image: none;
+  background-color: var(--dots-p0);
+  opacity: 0.45;
+}
+.dots-boxes-game.turn-1 .dots-edge.available:hover::before,
+.dots-boxes-game.turn-1 .dots-edge.available:active::before {
+  background-image: none;
+  background-color: var(--dots-p1);
+  opacity: 0.45;
+}
+.dots-edge.available:focus-visible {
+  outline: 2px solid #e2e8f0;
+  outline-offset: -6px;
+}
+/* Hot edge: the missing side of a three-sided box turns amber. */
+.dots-edge.hot-edge::before {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--dots-amber) 0 4px,
+    transparent 4px 8px
+  );
+  opacity: 0.65;
+}
+.dots-edge.vertical.hot-edge::before {
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--dots-amber) 0 4px,
+    transparent 4px 8px
+  );
+}
+.dots-edge.horizontal.hot-edge::before {
+  height: 2.5px;
+}
+.dots-edge.vertical.hot-edge::before {
+  width: 2.5px;
+}
+/* Refusal pulse: the undrawn sides of a box whose middle was tapped. */
+.dots-edge.available.refusal-pulse::before {
+  background-image: none;
+  background-color: var(--dots-amber);
+  opacity: 0.9;
+  animation: dots-refusal-pulse 450ms ease-in-out 2;
+}
+/* Drawn edge: 8px flat aura + 4px core + (last edge) white filament. */
+.dots-edge.edge-owner-0,
+.dots-edge.edge-owner-1 {
+  cursor: default;
+  animation: dots-edge-draw 130ms ease-out;
+}
+.dots-edge.edge-owner-0::before,
+.dots-edge.edge-owner-1::before {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+}
+.dots-edge.horizontal.edge-owner-0::before,
+.dots-edge.horizontal.edge-owner-1::before {
+  left: -6px;
+  right: -6px;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+}
+.dots-edge.vertical.edge-owner-0::before,
+.dots-edge.vertical.edge-owner-1::before {
+  top: -6px;
+  bottom: -6px;
+  left: 50%;
+  width: 4px;
   transform: translateX(-50%);
 }
-
-.dots-boxes-game.turn-0 .dots-edge.available:not(:disabled):hover,
-.dots-boxes-game.turn-0 .dots-edge.available:not(:disabled):focus-visible {
-  color: rgba(34, 211, 238, 0.9);
-  outline: none;
+.dots-edge.edge-owner-0::before {
+  background: var(--dots-p0);
+  box-shadow: 0 0 0 2px var(--dots-p0-aura);
 }
-
-.dots-boxes-game.turn-1 .dots-edge.available:not(:disabled):hover,
-.dots-boxes-game.turn-1 .dots-edge.available:not(:disabled):focus-visible {
-  color: rgba(168, 85, 247, 0.92);
-  outline: none;
+.dots-edge.edge-owner-1::before {
+  background: var(--dots-p1);
+  box-shadow: 0 0 0 2px var(--dots-p1-aura);
 }
-
-.dots-edge.available:not(:disabled):hover::after {
-  transform: translateY(-50%) scaleY(1.28);
+.dots-edge.edge-owner-0.last-edge::before {
+  background: var(--dots-p0-bright);
 }
-
-.dots-edge.vertical.available:not(:disabled):hover::after {
-  transform: translateX(-50%) scaleX(1.28);
+.dots-edge.edge-owner-1.last-edge::before {
+  background: var(--dots-p1-bright);
 }
-
-.dots-boxes-game.turn-0 .dots-edge:not(:disabled):focus-visible::after {
-  box-shadow:
-    0 0 0 3px rgba(34, 211, 238, 0.2),
-    0 0 16px rgba(34, 211, 238, 0.48);
-}
-
-.dots-boxes-game.turn-1 .dots-edge:not(:disabled):focus-visible::after {
-  box-shadow:
-    0 0 0 3px rgba(168, 85, 247, 0.2),
-    0 0 16px rgba(168, 85, 247, 0.5);
-}
-
-.dots-edge.edge-owner-0 {
-  color: var(--dots-p0);
-  cursor: default;
-}
-
-.dots-edge.edge-owner-0::after {
-  background: linear-gradient(90deg, var(--dots-p0-bright), var(--dots-p0), var(--dots-p0-deep));
-  box-shadow:
-    0 0 3px rgba(103, 232, 249, 0.72),
-    0 0 12px rgba(34, 211, 238, 0.42);
-}
-
-.dots-edge.edge-owner-1 {
-  color: var(--dots-p1);
-  cursor: default;
-}
-
-.dots-edge.edge-owner-1.horizontal::after {
-  background: repeating-linear-gradient(
-    90deg,
-    var(--dots-p1) 0 10px,
-    var(--dots-p1-bright) 10px 12px
-  );
-  box-shadow:
-    0 0 3px rgba(216, 180, 254, 0.72),
-    0 0 12px rgba(168, 85, 247, 0.42);
-}
-
-.dots-edge.edge-owner-1.vertical::after {
-  background: repeating-linear-gradient(
-    0deg,
-    var(--dots-p1) 0 10px,
-    var(--dots-p1-bright) 10px 12px
-  );
-  box-shadow:
-    0 0 3px rgba(216, 180, 254, 0.72),
-    0 0 12px rgba(168, 85, 247, 0.42);
-}
-
 .dots-edge.last-edge::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 1px;
+}
+.dots-edge.horizontal.last-edge::after {
+  left: -6px;
+  right: -6px;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+.dots-edge.vertical.last-edge::after {
+  top: -6px;
+  bottom: -6px;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+/* Opponent's last-turn edges: a soft white core so the whole turn reads. */
+.dots-edge.last-turn-edge::before {
   box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.52),
-    0 0 5px rgba(255, 255, 255, 0.5),
-    0 0 18px currentColor;
-  animation: dots-edge-place 230ms ease-out;
+    0 0 0 2px var(--dots-p0-aura),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.dots-edge.edge-owner-1.last-turn-edge::before {
+  box-shadow:
+    0 0 0 2px var(--dots-p1-aura),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
 }
 
+/* --- Dots: above edges, light core with a slate collar --- */
 .dots-dot {
   position: absolute;
-  z-index: 5;
-  width: 16px;
-  height: 16px;
+  z-index: 3;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffffff 0 24%, #e5f2ff 40%, #aec8e8 68%, #6880a0 100%);
-  border: 2px solid rgba(6, 13, 24, 0.96);
-  box-shadow:
-    0 0 0 1px rgba(147, 197, 253, 0.3),
-    0 0 8px rgba(96, 165, 250, 0.24),
-    0 3px 7px #000b;
+  background: #e2e8f0;
+  border: 2px solid #334155;
+  box-sizing: border-box;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  box-sizing: border-box;
 }
 
-@keyframes dots-edge-place {
+/* --- Motion (transform/opacity only) --- */
+@keyframes dots-edge-draw {
   from {
-    opacity: 0.35;
-    filter: brightness(1.9);
+    opacity: 0.4;
   }
   to {
     opacity: 1;
-    filter: brightness(1);
   }
 }
-
 @keyframes dots-box-claim {
-  0% {
-    transform: scale(0.74);
-    opacity: 0.35;
+  from {
+    opacity: 0;
   }
-  75% {
-    transform: scale(0.96);
+  to {
     opacity: 1;
   }
+}
+@keyframes dots-mark-pop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes dots-score-pop {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes dots-refusal-pulse {
+  0%,
   100% {
-    transform: scale(0.92);
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
   }
 }
-
-@media (max-width: 380px) {
-  .dots-board-shell {
-    padding: 1rem 0.78rem;
-  }
-
-  .dots-scoreline {
-    gap: 0.45rem;
-  }
-
-  .dots-scoreline span {
-    min-height: 38px;
-    padding-inline: 0.58rem;
-    font-size: 0.84rem;
-  }
-
-  .dots-dot {
-    width: 15px;
-    height: 15px;
-  }
-
-  .dots-edge.horizontal::after {
-    height: 5px;
-  }
-
-  .dots-edge.vertical::after {
-    width: 5px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .dots-box,
-  .dots-edge::after,
-  .dots-scoreline span {
-    transition: none;
-    animation: none;
+  .dots-edge.edge-owner-0,
+  .dots-edge.edge-owner-1,
+  .dots-box.recent-box::before,
+  .dots-box.recent-box .dots-owner-mark,
+  .dots-chip strong {
+    animation-duration: 95ms;
+  }
+  .dots-edge.available.refusal-pulse::before {
+    animation-duration: 200ms;
+    animation-iteration-count: 1;
   }
 }
 
-html[data-reduce-motion='true'] .dots-box,
-html[data-reduce-motion='true'] .dots-edge::after,
-html[data-reduce-motion='true'] .dots-scoreline span {
-  transition: none;
-  animation: none;
+/* Narrow phones: compact the scoreline so chips + pill never overflow.
+   The pill takes its own centered row under the two chips. */
+@media (max-width: 430px) {
+  .dots-chip {
+    font-size: 0.78rem;
+    padding: 3px 7px;
+    gap: 4px;
+  }
+  .dots-chip strong {
+    font-size: 16px;
+  }
+  .dots-pill {
+    order: 3;
+    flex-basis: 100%;
+    text-align: center;
+    font-size: 0.68rem;
+    padding: 2px 6px;
+  }
+  .dots-scoreline {
+    justify-content: space-between;
+    row-gap: 4px;
+  }
 }
