@@ -7,6 +7,8 @@ import type { ChessAiStyle } from '../../../packages/games/chess/training.ts';
 import { chooseDominoMove } from '../../../packages/games/dominoes/ai.ts';
 import type { DominoesState } from '../../../packages/games/dominoes/state.ts';
 import { chooseNavalMove } from '../../../packages/games/naval-battle/ai.ts';
+import { chooseCheckersExpertMove } from '../../../packages/games/checkers/ai.ts';
+import type { CheckersState } from '../../../packages/games/checkers/state.ts';
 import { chooseConnectFourExpertMove } from '../../../packages/games/connect-four/expert.ts';
 import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
 import { chooseMorrisExpertMove } from '../../../packages/games/nine-mens-morris/ai.ts';
@@ -39,6 +41,10 @@ self.onmessage = (
             })
           : state.gameId === 'connectFour'
             ? chooseConnectFourExpertMove(state as ConnectFourState, difficulty)
+          : state.gameId === 'checkers'
+            ? difficulty === 'hard'
+              ? chooseCheckersExpertMove(state as CheckersState, difficulty)
+              : chooseMove(games.get(state.gameId), state, difficulty)
           : state.gameId === 'nineMensMorris'
             ? difficulty === 'hard'
               ? chooseMorrisExpertMove(state as MorrisState, difficulty)
