@@ -224,8 +224,12 @@ export function claimSession(onTakeover: () => void): SessionGuard {
 
   beat();
   const timer = setInterval(() => {
-    if (active) beat();
+    // Check BEFORE beating: a superseded tab must notice the newer
+    // heartbeat and stop — beating first overwrote the claim with its
+    // own id, so the check read its own id back and two tabs both
+    // stayed active, writing competing saves.
     check();
+    if (active) beat();
   }, HEARTBEAT_MS);
   try {
     channel = new BroadcastChannel('naqla-bounce-session');

@@ -105,11 +105,6 @@ export function BounceGame(props: BounceGameProps) {
       setReady(true);
     })();
 
-    const guard = claimSession(() => {
-      engine.takeover();
-      setFlow(engine.getFlowState());
-    });
-
     const flushSave = () => {
       const data: BounceSaveData = {
         version: 1,
@@ -118,6 +113,13 @@ export function BounceGame(props: BounceGameProps) {
       };
       void storeSave(data).then((ok) => engine.noteSaveResult(ok));
     };
+
+    const guard = claimSession(() => {
+      engine.takeover();
+      flushSave(); // final save now, not a frame later: this tab is done
+      setFlow(engine.getFlowState());
+    });
+
     const onVisibility = () => {
       if (document.hidden) {
         engine.pause('hidden');

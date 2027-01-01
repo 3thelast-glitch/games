@@ -296,6 +296,9 @@ export class BounceEngine {
     if (this.runState === 'inactiveWindow') return;
     this.runState = 'inactiveWindow';
     this.drag = null;
+    // Final save, exactly like pause(): without it every paid bounce
+    // since the last 1 s checkpoint died with the session.
+    this.saveDue = true;
     this.emit({ type: 'RUN_STATE', to: 'inactiveWindow', cause: 'second-window' });
   }
 
