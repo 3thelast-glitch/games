@@ -6,6 +6,7 @@ import {
   type Validation,
 } from '../../core/src/game.ts';
 import {
+  abalonePosition,
   addHex,
   createAbalone,
   DIRECTIONS,
@@ -17,6 +18,14 @@ import {
   type Hex,
   type Motion,
 } from './state.ts';
+/**
+ * NAQLA house draw rule NAQLA-3-160-V1 (owner-approved 2027-01-01, Astra
+ * design): on top of the standard first-to-six-ejections win, a game is an
+ * automatic draw when (a) the same position (board + side to move) occurs
+ * for the third time, with the position history CLEARED on every ejection,
+ * or (b) 160 consecutive plies pass without an ejection. Victory is always
+ * resolved before either draw condition.
+ */
 export function parseAbaloneMove(input: unknown): AbaloneMove {
   if (!input || typeof input !== 'object') throw new RuleError('invalid-move');
   const m = input as AbaloneMove;
@@ -51,7 +60,7 @@ function isLine(group: Hex[]): boolean {
 }
 function plan(state: AbaloneState, input: AbaloneMove): Motion[] {
   const move = parseAbaloneMove(input);
-  if (state.winner !== null) throw new RuleError('game-over');
+  if (state.winner !== null || state.drawReason) throw new RuleError('game-over');
   const selected = new Set(move.marbles.map(hexKey));
   if (selected.size !== move.marbles.length) throw new RuleError('duplicate-selection');
   if (move.marbles.some((p) => state.board[hexKey(p)]?.owner !== state.turn))
@@ -103,18 +112,40 @@ export function applyAbalone(state: AbaloneState, move: AbaloneMove): AbaloneSta
     if (step.ejected) captured[state.turn]++;
     else board[hexKey(step.to)] = step.marble;
   }
-  return {
+  const ejected = steps.some((step) => step.ejected);
+  const next: AbaloneState = {
     ...state,
     board,
     captured,
     lastMove: steps,
     ply: state.ply + 1,
     turn: opponent(state.turn),
+    // Victory first: a sixth ejection wins even on a move that would
+    // otherwise complete a repetition or reach the no-ejection cap.
     winner: captured[state.turn] >= 6 ? state.turn : null,
+    drawReason: null,
+    positions: state.positions,
+    pliesSinceEjection: state.pliesSinceEjection,
   };
+  if (next.winner === null) {
+    if (ejected) {
+      // An ejection resets both NAQLA-3-160-V1 clocks: the repetition
+      // history restarts from the new position alone.
+      next.positions = [abalonePosition(next)];
+      next.pliesSinceEjection = 0;
+    } else {
+      const key = abalonePosition(next);
+      next.positions = [...state.positions, key];
+      next.pliesSinceEjection = state.pliesSinceEjection + 1;
+      if (next.positions.filter((p) => p === key).length >= 3)
+        next.drawReason = 'threefold-repetition';
+      else if (next.pliesSinceEjection >= 160) next.drawReason = 'no-ejection-limit';
+    }
+  }
+  return next;
 }
 export function abaloneLegalMoves(state: AbaloneState): AbaloneMove[] {
-  if (state.winner !== null) return [];
+  if (state.winner !== null || state.drawReason) return [];
   const groups: Hex[][] = [];
   for (const [key, marble] of Object.entries(state.board))
     if (marble.owner === state.turn) {
