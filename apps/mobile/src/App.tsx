@@ -30,6 +30,10 @@ import {
 } from '../../../packages/games/chess/journal.ts';
 import type { ChessMove, ChessState } from '../../../packages/games/chess/state.ts';
 import {
+  migrateAbaloneState,
+  type AbaloneState,
+} from '../../../packages/games/abalone/state.ts';
+import {
   normalizeChessAiSessionConfig,
   type ChessAiSessionConfig,
 } from '../../../packages/games/chess/training.ts';
@@ -557,6 +561,10 @@ function ArenaApp({
           );
           controller.current = {
             ...saved.current,
+            state:
+              saved.gameId === 'abalone'
+                ? migrateAbaloneState(saved.current.state as AbaloneState)
+                : saved.current.state,
             turnStartedAt: Date.now(),
           };
           controller.history = saved.history;

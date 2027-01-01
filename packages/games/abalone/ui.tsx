@@ -216,7 +216,7 @@ export function AbaloneBoard({ state, disabled, onMove, t }: AbaloneBoardProps) 
   }, [pulseDirs]);
 
   const refuse = (text: string) => setNotice({ text, kind: 'refusal' });
-  const gameOver = state.winner !== null || state.drawReason !== null;
+  const gameOver = state.winner !== null || state.drawReason != null;
 
   const options = useMemo(
     () => (disabled || gameOver ? [] : computeOptions(state, selected)),

@@ -76,3 +76,29 @@ export function createAbalone(): AbaloneState {
   state.positions = [abalonePosition(state)];
   return state;
 }
+
+/**
+ * Restore compatibility for saves written before NAQLA-3-160-V1 added the
+ * draw fields: a legacy state carries no positions, pliesSinceEjection or
+ * drawReason. Fills the missing fields (the repetition history restarts
+ * from the restored position) and returns an already-complete state
+ * unchanged, by reference.
+ */
+export function migrateAbaloneState(state: AbaloneState): AbaloneState {
+  if (
+    Array.isArray(state.positions) &&
+    typeof state.pliesSinceEjection === 'number' &&
+    state.drawReason !== undefined
+  )
+    return state;
+  const migrated: AbaloneState = {
+    ...state,
+    drawReason: state.drawReason ?? null,
+    positions: Array.isArray(state.positions) ? state.positions : [],
+    pliesSinceEjection:
+      typeof state.pliesSinceEjection === 'number' ? state.pliesSinceEjection : 0,
+  };
+  if (migrated.positions.length === 0)
+    migrated.positions = [abalonePosition(migrated)];
+  return migrated;
+}

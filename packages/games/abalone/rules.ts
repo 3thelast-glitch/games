@@ -12,6 +12,7 @@ import {
   DIRECTIONS,
   fromKey,
   hexKey,
+  migrateAbaloneState,
   onBoard,
   type AbaloneMove,
   type AbaloneState,
@@ -103,7 +104,10 @@ export function validateAbalone(state: AbaloneState, move: AbaloneMove): Validat
     throw error;
   }
 }
-export function applyAbalone(state: AbaloneState, move: AbaloneMove): AbaloneState {
+export function applyAbalone(rawState: AbaloneState, move: AbaloneMove): AbaloneState {
+  // Legacy saves (pre-NAQLA-3-160-V1) arrive without the draw fields;
+  // migrate first so the quiet-move branch never reads them as undefined.
+  const state = migrateAbaloneState(rawState);
   const steps = plan(state, move),
     board = { ...state.board },
     captured: [number, number] = [...state.captured];
