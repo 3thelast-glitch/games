@@ -15,6 +15,8 @@ import { chooseMorrisExpertMove } from '../../../packages/games/nine-mens-morris
 import type { MorrisState } from '../../../packages/games/nine-mens-morris/state.ts';
 import { chooseDotsExpertMove } from '../../../packages/games/dots-and-boxes/ai.ts';
 import type { DotsAndBoxesState } from '../../../packages/games/dots-and-boxes/state.ts';
+import { chooseAbaloneExpertMove } from '../../../packages/games/abalone/ai.ts';
+import type { AbaloneState } from '../../../packages/games/abalone/state.ts';
 import type { NavalBattleState } from '../../../packages/games/naval-battle/state.ts';
 
 self.onmessage = (
@@ -54,6 +56,10 @@ self.onmessage = (
           : state.gameId === 'dotsAndBoxes'
             ? difficulty === 'hard'
               ? chooseDotsExpertMove(state as DotsAndBoxesState, difficulty)
+              : chooseMove(games.get(state.gameId), state, difficulty)
+          : state.gameId === 'abalone'
+            ? difficulty === 'hard'
+              ? chooseAbaloneExpertMove(state as AbaloneState, difficulty)
               : chooseMove(games.get(state.gameId), state, difficulty)
           : state.gameId === 'dominoes'
             ? chooseDominoMove(state as DominoesState, difficulty)
