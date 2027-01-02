@@ -39,6 +39,9 @@ interface Props {
     onJumpToPly?: (ply: number) => void;
     threatsMode?: 'on' | 'off' | 'toggle';
   };
+  digitalBoard?: {
+    turnRemainingMs?: number | null;
+  };
 }
 export const gameViews: Record<string, (props: Props) => React.ReactNode> = {
   nineMensMorris: (props) => <MorrisBoard {...props} state={props.state as MorrisState} />,
@@ -56,7 +59,13 @@ export const gameViews: Record<string, (props: Props) => React.ReactNode> = {
   gomoku: (props) => <GomokuBoard {...props} state={props.state as GomokuState} />,
   checkers: (props) => <CheckersBoard {...props} state={props.state as CheckersState} />,
   reversi: (props) => <ReversiBoard {...props} state={props.state as ReversiState} />,
-  digitalGame: (props) => <DigitalGameBoard {...props} state={props.state as DigitalGameState} />,
+  digitalGame: (props) => (
+    <DigitalGameBoard
+      {...props}
+      state={props.state as DigitalGameState}
+      turnRemainingMs={props.digitalBoard?.turnRemainingMs}
+    />
+  ),
   abalone: (props) => <AbaloneBoard {...props} state={props.state as AbaloneState} />,
   quoridor: (props) => <QuoridorBoard {...props} state={props.state as QuoridorState} />,
   chess: (props) => (

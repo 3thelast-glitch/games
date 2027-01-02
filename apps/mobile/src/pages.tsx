@@ -332,20 +332,7 @@ export function ModeDialog({
         </fieldset>
       )}
       {gameId === 'digitalGame' && (
-        <fieldset>
-          <legend>{t('turn')} ⏱</legend>
-          <div className="segmented">
-            {([30, 45, 60, 90] as TurnTimerSeconds[]).map((seconds) => (
-              <button
-                key={seconds}
-                aria-pressed={turnSeconds === seconds}
-                onClick={() => setTurnSeconds(seconds)}
-              >
-                {seconds}s
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <p className="small-muted">{t('digitalTurnTime')}</p>
       )}
       {gameId === 'reversi' && (
         <fieldset>
@@ -377,6 +364,14 @@ export function ModeDialog({
             ))}
           </div>
         </fieldset>
+      )}
+      {gameId === 'digitalGame' && mode === 'ai' && (
+        <>
+          <p className="small-muted">{t('digitalAiSeats')}</p>
+          <p className="small-muted">
+            {t(difficulty === 'hard' ? 'digitalAiStyleHard' : 'digitalAiStyleEasyMedium')}
+          </p>
+        </>
       )}
       {gameId === 'chess' && mode === 'ai' && (
         <div className="chess-ai-setup">
@@ -610,10 +605,14 @@ export function WaitingDialog({
         <p className="small-muted">
           {t('playerCountLabel')}: {room.type === 'room' ? `${room.joined}/${room.playerCount}` : room.playerCount}
         </p>
-        {(room.turnSeconds !== null || room.gameId === 'reversi') && (
-          <p className="small-muted">
-            {t('turn')}: {room.turnSeconds === null ? t('off') : `${room.turnSeconds}s`}
-          </p>
+        {room.gameId === 'digitalGame' ? (
+          <p className="small-muted">{t('digitalTurnTime')}</p>
+        ) : (
+          (room.turnSeconds !== null || room.gameId === 'reversi') && (
+            <p className="small-muted">
+              {t('turn')}: {room.turnSeconds === null ? t('off') : `${room.turnSeconds}s`}
+            </p>
+          )
         )}
         {room.type === 'room' && (
           <>

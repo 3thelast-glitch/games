@@ -562,6 +562,37 @@ export function evaluateDigital(state: DigitalGameState, player: Seat): number {
   const initialLead = (state.hasCompletedInitialMeld[player] ? 40 : 0) - others.reduce<number>((sum, seat) => sum + (state.hasCompletedInitialMeld[seat] ? 40 : 0), 0) / others.length;
   return (averagePenalty - rackPenalty(state, player)) * 4 + (averageCount - state.rackCounts[player]) * 20 + initialLead;
 }
+/**
+ * History projection for online viewers: play sets are public table
+ * information, but the deal and other seats' drawn tiles are private. Other
+ * seats' racks become count-only placeholders and their draw entries keep
+ * only the reason and count (the penalty audit stays visible to everyone).
+ */
+function projectHistoryEntries(
+  entries: DigitalGameState['history'],
+  viewer: Seat,
+): DigitalGameState['history'] {
+  if (!entries) return entries;
+  return entries.map((entry) => {
+    if (entry.t === 'deal') {
+      return {
+        ...entry,
+        racks: entry.racks.map((rack, seat) =>
+          seat === viewer
+            ? [...rack]
+            : rack.map((_, item) => `hidden-rack-${seat}-${item}`),
+        ),
+      };
+    }
+    if (entry.t === 'draw' && entry.seat !== viewer && entry.tiles) {
+      const { tiles: _tiles, ...rest } = entry;
+      return rest;
+    }
+    if (entry.t === 'play') return { ...entry, sets: entry.sets.map((set) => [...set]) };
+    return { ...entry };
+  });
+}
+
 export function projectDigitalState(state: DigitalGameState, viewer: Seat): DigitalGameState {
   const playerCount = countOf(state);
   const visible = new Set<string>([...(state.racks[viewer] ?? []), ...state.table.flatMap((meld) => meld.tiles)]);
@@ -600,6 +631,7 @@ export function projectDigitalState(state: DigitalGameState, viewer: Seat): Digi
     winner: state.winner,
     drawReason: state.drawReason ?? null,
     resultReason: state.resultReason,
+    ...(state.history ? { history: projectHistoryEntries(state.history, viewer) } : {}),
   };
 }
 export const digitalGameEngine: RulesEngine<DigitalGameState, DigitalGameMove, Seat> = {
