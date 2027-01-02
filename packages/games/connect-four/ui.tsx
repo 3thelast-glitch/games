@@ -53,6 +53,7 @@ function MillDisc({
   ghost = false,
   onClick,
   fallingRef,
+  cell,
 }: {
   owner: Player;
   x: number;
@@ -64,6 +65,8 @@ function MillDisc({
   ghost?: boolean;
   onClick?: () => void;
   fallingRef?: (el: SVGGElement | null) => void;
+  /** Board cell index for placed discs (e2e contract: .board-disc[data-cell]). */
+  cell?: number;
 }) {
   const vermilion = owner === 0;
   return (
@@ -72,7 +75,8 @@ function MillDisc({
       opacity={ghost ? undefined : dimmed ? 0.42 : 1}
       onClick={onClick}
       style={onClick ? { cursor: 'pointer' } : undefined}
-      className={ghost ? 'cf-ghost-disc' : undefined}
+      className={ghost ? 'cf-ghost-disc' : cell !== undefined ? 'board-disc' : undefined}
+      data-cell={cell}
     >
       {halo && (
         <circle cx={x} cy={y} r={AP_R - 1} fill="none" stroke="#F5C96B" strokeWidth={2.5} />
@@ -328,6 +332,20 @@ export function ConnectFourBoard({
 
           {/* z-2 discs (clipped to the rack interior) */}
           <g clipPath={`url(#${uid}-boardClip)`}>
+            {/* Slot markers: one per aperture, restoring the .connect-slot
+                geometry contract (42 square boxes) the HTML board exposed. */}
+            {Array.from({ length: 42 }, (_, i) => (
+              <circle
+                key={`slot-${i}`}
+                className="connect-slot"
+                cx={cx(i % 7)}
+                cy={cy(Math.floor(i / 7))}
+                r={AP_R}
+                fill="transparent"
+                pointerEvents="none"
+                aria-hidden="true"
+              />
+            ))}
             <g style={state.drawReason ? { filter: 'saturate(0.75)' } : undefined}>
               {Array.from({ length: 42 }, (_, cell) => {
                 const owner = state.board[cell];
@@ -336,6 +354,7 @@ export function ConnectFourBoard({
                 return (
                   <MillDisc
                     key={cell}
+                    cell={cell}
                     owner={owner}
                     x={cx(cell % 7)}
                     y={cy(Math.floor(cell / 7))}
