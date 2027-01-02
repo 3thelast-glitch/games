@@ -52,6 +52,12 @@ export interface RulesEngine<S extends BaseState, M, P extends Seat = Player> {
   isTurnMetadataMove?(move: M): boolean;
   /** Optional move automatically applied when this game's clock expires. */
   timeoutMove?: M;
+  /**
+   * Optional per-game take-back allowance against the AI, per difficulty
+   * (number of take-backs per game; Infinity = unlimited). Games that omit
+   * this keep the platform default: no take-backs against the AI.
+   */
+  aiTakebacks?: Record<Difficulty, number>;
   /** Optional online projection used to hide private information from other seats. */
   view?(state: S, player: P): S;
 }
@@ -70,6 +76,8 @@ export interface GamePlugin {
   isTurnMetadataMove?(move: unknown): boolean;
   /** Optional move automatically applied when this game's clock expires. */
   timeoutMove?: unknown;
+  /** Optional per-game take-back allowance against the AI, per difficulty. */
+  aiTakebacks?: Record<Difficulty, number>;
   view?(state: BaseState, player: Seat): BaseState;
 }
 export function asPlugin<S extends BaseState, M, P extends Seat = Player>(
@@ -89,6 +97,7 @@ export function asPlugin<S extends BaseState, M, P extends Seat = Player>(
       ? (move) => engine.isTurnMetadataMove!(engine.parseMove(move))
       : undefined,
     timeoutMove: engine.timeoutMove,
+    aiTakebacks: engine.aiTakebacks,
     view: engine.view ? (state, player) => engine.view!(state as S, player as P) : undefined,
   };
 }

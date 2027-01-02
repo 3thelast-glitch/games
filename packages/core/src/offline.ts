@@ -123,4 +123,26 @@ export class OfflineMatch {
     if (previous) this.current = { ...previous, turnStartedAt: this.now() };
     return this.current;
   }
+  /**
+   * Take back the human's last move together with the AI's reply (AI mode
+   * only, for games that declare `aiTakebacks`). The human is seat 0 and the
+   * AI seat 1. Never removes the AI's opening move when the AI started the
+   * game, and never available after the game has ended. Returns false when
+   * there is nothing legal to take back.
+   */
+  takeback(): boolean {
+    if (this.mode !== 'ai') throw new RuleError('undo-local-only');
+    if (this.current.result) throw new RuleError('game-over');
+    if (this.current.state.turn !== 0) throw new RuleError('not-your-turn');
+    const target = this.current.state.ply - 2;
+    if (target < 0 || this.history.length < 2) return false;
+    // history[0] is the snapshot before the first move; its turn is the starter.
+    const starter = this.history[0].state.turn;
+    if (starter === 1 && target < 1) return false; // would erase the AI's opening move
+    let snapshot: OfflineSnapshot | undefined;
+    for (let i = 0; i < 2; i++) snapshot = this.history.pop();
+    if (!snapshot) return false;
+    this.current = { ...snapshot, turnStartedAt: this.now() };
+    return true;
+  }
 }

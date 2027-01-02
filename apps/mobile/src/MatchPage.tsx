@@ -32,6 +32,11 @@ import type {
   ChessAiSessionConfig,
   ChessTrainingFocus,
 } from '../../../packages/games/chess/training.ts';
+import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
+import {
+  buildConnectFourFromHistory,
+  type ConnectFourLossExplanation,
+} from '../../../packages/games/connect-four/review.ts';
 import { useI18n } from './i18n.tsx';
 import { AcademyPanel } from './AcademyPanel.tsx';
 import { academyLessons } from './academy.ts';
@@ -64,6 +69,10 @@ export interface MatchPageProps {
   chessRepertoire?: ChessRepertoire;
   chessAi?: ChessAiSessionConfig;
   difficulty?: Difficulty;
+  /** Connect Four (Medium vs AI): take-backs remaining; null hides the counter. */
+  takebacksLeft?: number | null;
+  /** Connect Four: one-sentence explanation when the human lost to the AI. */
+  connectFourLoss?: ConnectFourLossExplanation | null;
   onChessRepertoireChange?: (repertoire: ChessRepertoire) => void;
   onMove: (move: unknown) => void;
   onUndo: () => void;
@@ -146,7 +155,8 @@ export function MatchPage(p: MatchPageProps) {
     [guidanceReveal, setGuidanceReveal] = useState<'cue' | 'piece' | 'move'>('cue'),
     [chessAssistantTab, setChessAssistantTab] = useState<
       'coach' | 'analysis' | 'opening' | 'repertoire'
-    >(p.mode === 'ai' ? 'coach' : 'analysis');
+    >(p.mode === 'ai' ? 'coach' : 'analysis'),
+    [c4ReviewPly, setC4ReviewPly] = useState<number | null>(null);
   useLayoutEffect(() => {
     // New matches start at the top instead of inheriting the scrolled library position.
     document.documentElement.scrollTop = 0;
@@ -155,6 +165,7 @@ export function MatchPage(p: MatchPageProps) {
   useEffect(() => {
     setResultOpen(true);
     setConfirmation(null);
+    setC4ReviewPly(null);
   }, [p.id, p.result?.reason]);
 
   useEffect(() => {
@@ -230,6 +241,13 @@ export function MatchPage(p: MatchPageProps) {
             : p.state.turn === p.self
               ? t('yourTurn')
               : t('theirTurn');
+  const c4State = p.state.gameId === 'connectFour' ? (p.state as ConnectFourState) : null,
+    c4History = c4State?.history ?? [],
+    c4Reviewing = c4ReviewPly !== null && !!c4State && c4History.length > 0,
+    c4DisplayState =
+      c4Reviewing && c4State
+        ? buildConnectFourFromHistory(c4History, Math.min(c4ReviewPly, c4History.length))
+        : p.state;
   const clockFor = (player: Seat) =>
     p.result
       ? Math.max(0, p.clocks[player] ?? 0)
@@ -375,15 +393,86 @@ export function MatchPage(p: MatchPageProps) {
             {turnText}
           </div>
           {view({
-            state: p.state,
-            disabled: p.disabled,
+            state: c4DisplayState,
+            disabled: p.disabled || c4Reviewing,
             onMove: p.onMove,
             t,
             mode: p.mode,
             chessPlan: p.state.gameId === 'chess' ? visibleChessPlan : null,
             chessGuidance: p.state.gameId === 'chess' ? currentGuidance : null,
             chessGuidanceReveal: guidanceReveal,
+            connectFourBoard:
+              p.state.gameId === 'connectFour'
+                ? {
+                    moveNumbers: c4Reviewing,
+                    onJumpToPly: c4Reviewing
+                      ? (ply: number) => setC4ReviewPly(ply)
+                      : undefined,
+                    threatsMode: c4Reviewing
+                      ? 'off'
+                      : p.mode === 'ai' &&
+                          (p.difficulty === 'easy' || p.difficulty === 'medium') &&
+                          !p.result &&
+                          p.state.turn === p.self
+                        ? 'on'
+                        : p.mode === 'local'
+                          ? 'toggle'
+                          : 'off',
+                  }
+                : undefined,
           })}
+          {c4Reviewing && (
+            <div className="connect-four-review">
+              <div className="connect-four-review-controls" dir="ltr">
+                <button
+                  onClick={() => setC4ReviewPly(0)}
+                  disabled={c4ReviewPly === 0}
+                  aria-label={t('connectFourReviewFirst')}
+                >
+                  «
+                </button>
+                <button
+                  onClick={() => setC4ReviewPly((v) => Math.max(0, (v ?? 0) - 1))}
+                  disabled={c4ReviewPly === 0}
+                  aria-label={t('connectFourReviewPrev')}
+                >
+                  ‹
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={c4History.length}
+                  value={Math.min(c4ReviewPly, c4History.length)}
+                  onChange={(event) => setC4ReviewPly(Number(event.target.value))}
+                  aria-label={t('connectFourReviewGame')}
+                />
+                <button
+                  onClick={() =>
+                    setC4ReviewPly((v) => Math.min(c4History.length, (v ?? 0) + 1))
+                  }
+                  disabled={c4ReviewPly >= c4History.length}
+                  aria-label={t('connectFourReviewNext')}
+                >
+                  ›
+                </button>
+                <button
+                  onClick={() => setC4ReviewPly(c4History.length)}
+                  disabled={c4ReviewPly >= c4History.length}
+                  aria-label={t('connectFourReviewLast')}
+                >
+                  »
+                </button>
+              </div>
+              <span className="connect-four-review-label">
+                {t('connectFourMoveOf')
+                  .replace('{x}', String(Math.min(c4ReviewPly, c4History.length)))
+                  .replace('{y}', String(c4History.length))}
+              </span>
+              <button className="button ghost" onClick={() => setC4ReviewPly(null)}>
+                {t('connectFourReviewExit')}
+              </button>
+            </div>
+          )}
           {panel(bottomSeat)}
         </div>
         <aside className="match-side">
@@ -404,6 +493,15 @@ export function MatchPage(p: MatchPageProps) {
                   {t('undo')}
                 </button>
               )}
+              {p.mode === 'ai' &&
+                p.state.gameId === 'connectFour' &&
+                p.difficulty !== 'hard' && (
+                  <button disabled={!p.canUndo} onClick={p.onUndo}>
+                    <Icon name="undo" />
+                    {t('undo')}
+                    {p.takebacksLeft != null && <span> · {p.takebacksLeft}</span>}
+                  </button>
+                )}
               {p.mode !== 'online' && (
                 <button onClick={() => setConfirmation('restart')}>
                   <Icon name="restart" />
@@ -953,6 +1051,19 @@ export function MatchPage(p: MatchPageProps) {
             <h3>{p.result.winner === null ? t('drawResult') : p.players[p.result.winner].name}</h3>
             {p.result.winner !== null && <span className="small-muted">{t('winsMatch')}</span>}
             <p>{t(p.result.reason)}</p>
+            {p.state.gameId === 'connectFour' &&
+              ((p.state as ConnectFourState).winningLines?.length ?? 0) > 1 &&
+              p.result.winner !== null && (
+                <p className="connect-four-double-win">{t('connectFourDoubleWin')}</p>
+              )}
+            {p.connectFourLoss && (
+              <p className="connect-four-loss">
+                {t(`connectFourLoss_${p.connectFourLoss.kind}`).replace(
+                  '{column}',
+                  String((p.connectFourLoss.column ?? 0) + 1),
+                )}
+              </p>
+            )}
             <div className="result-stats">
               <div>
                 <small>{t('duration')}</small>
@@ -1082,6 +1193,17 @@ export function MatchPage(p: MatchPageProps) {
                   </div>
                 )}
               </section>
+            )}
+            {p.state.gameId === 'connectFour' && c4History.length > 0 && (
+              <button
+                className="button ghost full"
+                onClick={() => {
+                  setResultOpen(false);
+                  setC4ReviewPly(c4History.length);
+                }}
+              >
+                {t('connectFourReviewGame')}
+              </button>
             )}
             <button
               className="button primary full"

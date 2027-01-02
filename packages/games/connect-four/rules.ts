@@ -23,6 +23,41 @@ export function validateConnectFour(s: ConnectFourState, m: ConnectFourMove): Va
   if (isGameOver(s)) return { ok: false, code: 'game-over' };
   return s.board[m.column] === null ? { ok: true } : { ok: false, code: 'column-full' };
 }
+const AXES = [
+  [0, 1],
+  [1, 0],
+  [1, 1],
+  [1, -1],
+] as const;
+/**
+ * Every maximal contiguous run of the dropped disc's owner, one per axis,
+ * whose length is at least `length`. A run of 5+ is a single line on its axis.
+ * Axis order: horizontal, vertical, diagonal-down, diagonal-up.
+ */
+export function allLinesThrough(
+  board: readonly (0 | 1 | null)[],
+  at: number,
+  length = 4,
+): number[][] {
+  const owner = board[at];
+  if (owner === null || owner === undefined) return [];
+  const row = Math.floor(at / 7),
+    col = at % 7;
+  const lines: number[][] = [];
+  for (const [dr, dc] of AXES) {
+    const run = [at];
+    for (const sign of [-1, 1]) {
+      for (
+        let r = row + dr * sign, c = col + dc * sign;
+        r >= 0 && r < 6 && c >= 0 && c < 7 && board[r * 7 + c] === owner;
+        r += dr * sign, c += dc * sign
+      )
+        run.push(r * 7 + c);
+    }
+    if (run.length >= length) lines.push(run.sort((a, b) => a - b));
+  }
+  return lines;
+}
 export function applyConnectFour(s: ConnectFourState, m: ConnectFourMove): ConnectFourState {
   const v = validateConnectFour(s, m);
   if (!v.ok) throw new RuleError(v.code);
@@ -30,16 +65,19 @@ export function applyConnectFour(s: ConnectFourState, m: ConnectFourMove): Conne
   while (s.board[at] !== null) at -= 7;
   const board = [...s.board];
   board[at] = s.turn;
-  const winningLine = lineThrough(board, 6, 7, at, 4);
+  const winningLines = allLinesThrough(board, at, 4);
+  const winningLine = winningLines.length ? winningLines[0] : lineThrough(board, 6, 7, at, 4);
   return {
     ...s,
     board,
     winningLine,
+    winningLines,
     lastMove: at,
+    history: [...(s.history ?? []), m.column],
     ply: s.ply + 1,
     turn: opponent(s.turn),
-    winner: winningLine.length ? s.turn : null,
-    drawReason: !winningLine.length && board.every((c) => c !== null) ? 'board-full' : null,
+    winner: winningLines.length ? s.turn : null,
+    drawReason: !winningLines.length && board.every((c) => c !== null) ? 'board-full' : null,
   };
 }
 export const connectFourEngine: RulesEngine<ConnectFourState, ConnectFourMove> = {
@@ -56,4 +94,7 @@ export const connectFourEngine: RulesEngine<ConnectFourState, ConnectFourMove> =
           .filter((column) => s.board[column] === null)
           .map((column) => ({ column })),
   evaluate: (s, p) => evaluateLines(s.board, 6, 7, 4, p, s.turn, true),
+  // Per-game take-back capability vs the AI (Claude ruling): Easy unlimited,
+  // Medium 3 per game, Hard none. Absent on other games = platform default.
+  aiTakebacks: { easy: Number.POSITIVE_INFINITY, medium: 3, hard: 0 },
 };

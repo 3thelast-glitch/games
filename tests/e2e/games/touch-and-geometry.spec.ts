@@ -132,7 +132,13 @@ for (const locale of locales) {
       for (const index of [0, 6, 35, 41])
         await expectSquare(page.locator('.connect-slot').nth(index), `Connect Four slot ${index}`, 2);
       await activate(columns.last(), browserName);
-      await expect(columns.last().locator('.board-disc')).toHaveCount(1);
+      // Touch follows the approved two-tap flow: the first tap only previews
+      // the drop, so touch contexts need a second tap on the same column to
+      // commit it. (The Firefox path uses a mouse click, which drops at once.)
+      if (browserName !== 'firefox') await activate(columns.last(), browserName);
+      // Discs render in the SVG rack, not inside the column buttons; a placed
+      // disc carries its board cell (41 = bottom cell of the last column).
+      await expect(page.locator('.board-disc[data-cell="41"]')).toHaveCount(1);
       await expectNoGlobalOverflow(page);
     });
   });

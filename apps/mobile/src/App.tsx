@@ -51,6 +51,9 @@ import {
   type LocalHistory,
 } from './pages.tsx';
 import { MatchPage } from './MatchPage.tsx';
+import { requestConnectFourAiMove, type AiWorkerLike } from './connectFourAi.ts';
+import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
+import { analyzeConnectFourLoss } from '../../../packages/games/connect-four/review.ts';
 import { ChessTrainerPage } from './ChessTrainerPage.tsx';
 import { ChessArchivePage } from './ChessArchivePage.tsx';
 import { LanPage } from './LanPage.tsx';
@@ -101,12 +104,21 @@ type Page =
   | 'gasStation'
   | 'bounce'
   | CommunityGameId;
+/** Per-session Connect Four vs-AI bookkeeping (take-backs, recovery notice). */
+interface ConnectFourSessionMeta {
+  takebacks: number;
+  /** Set at the first Medium take-back: the game no longer counts as rated. */
+  casual?: boolean;
+  /** The worker-recovery notice is shown at most once per game. */
+  recoveredNotice?: boolean;
+}
 interface OfflineSession {
   id: string;
   controller: OfflineMatch;
   difficulty: Difficulty;
   chessAi?: ChessAiSessionConfig;
   chessJournal?: ChessMoveJournal;
+  connectFour?: ConnectFourSessionMeta;
 }
 interface SavedOffline {
   id: string;
@@ -115,8 +127,19 @@ interface SavedOffline {
   difficulty: Difficulty;
   chessAi?: ChessAiSessionConfig;
   chessJournal?: ChessMoveJournal;
+  connectFour?: ConnectFourSessionMeta;
   current: OfflineSnapshot;
   history: OfflineSnapshot[];
+}
+/** Whether a Connect Four AI take-back is currently available and in budget. */
+function connectFourCanTakeback(session: OfflineSession | null): boolean {
+  if (!session || session.controller.mode !== 'ai') return false;
+  const { controller, difficulty } = session;
+  const state = controller.current.state;
+  if (state.gameId !== 'connectFour' || controller.current.result || state.turn !== 0)
+    return false;
+  const limit = controller.game.aiTakebacks?.[difficulty] ?? 0;
+  return limit > (session.connectFour?.takebacks ?? 0) && controller.history.length >= 2;
 }
 export default function App() {
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -177,6 +200,7 @@ function ArenaApp({
   const tokenRef = useRef<string | null>(null),
     onlineRef = useRef<MatchSnapshot | null>(null),
     offlineRef = useRef<OfflineSession | null>(null),
+    connectFourHardStarter = useRef<0 | 1>(0),
     settingsRef = useRef(settings),
     ignored = useRef(new Set<string>()),
     finished = useRef(new Set<string>()),
@@ -353,6 +377,7 @@ function ArenaApp({
       difficulty: session.difficulty,
       chessAi: session.chessAi,
       chessJournal: session.chessJournal,
+      connectFour: session.connectFour,
       current: session.controller.current,
       history: session.controller.history.slice(-200),
     } satisfies SavedOffline);
@@ -572,6 +597,7 @@ function ArenaApp({
             id: saved.id,
             controller,
             difficulty: saved.difficulty,
+            connectFour: saved.connectFour,
             chessAi:
               saved.gameId === 'chess' && saved.mode === 'ai'
                 ? normalizeChessAiSessionConfig(saved.chessAi)
@@ -648,6 +674,59 @@ function ArenaApp({
     const sessionId = offline.id,
       ply = localState.ply,
       requestId = crypto.randomUUID();
+    if (localState.gameId === 'connectFour') {
+      // Connect Four runs the recovery ladder (connectFourAi.ts): the AI
+      // always moves, even when the worker crashes, hangs, or answers late.
+      let cancelled = false;
+      // The AI's drop starts no sooner than ~200ms after the player's disc
+      // lands; the fall animation owns the board until then.
+      const wait = Math.max(
+        0,
+        250 - (Date.now() - offline.controller.current.turnStartedAt),
+      );
+      const timer = setTimeout(() => {
+        void requestConnectFourAiMove(
+          localState as ConnectFourState,
+          offline.difficulty,
+          {
+            createWorker: () =>
+              new Worker(new URL('./ai.worker.ts', import.meta.url), {
+                type: 'module',
+              }) as unknown as AiWorkerLike,
+          },
+        )
+          .then((result) => {
+            if (cancelled || !result) return;
+            const current = offlineRef.current;
+            if (
+              !current ||
+              current.id !== sessionId ||
+              current.controller.current.state.ply !== ply
+            )
+              return;
+            if (result.step >= 3 && !current.connectFour?.recoveredNotice) {
+              current.connectFour = {
+                takebacks: 0,
+                ...current.connectFour,
+                recoveredNotice: true,
+              };
+              notify('connectFourAiRecovered');
+            }
+            try {
+              current.controller.move(result.move);
+              feedback(settingsRef.current);
+              syncOffline();
+            } catch (e) {
+              notify(e);
+            }
+          })
+          .catch(() => notify('ai-error'));
+      }, wait);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }
     const worker = new Worker(new URL('./ai.worker.ts', import.meta.url), {
       type: 'module',
     });
@@ -737,10 +816,23 @@ function ArenaApp({
       mode === 'ai' ? 2 : playerCount,
       timeControl,
     );
+    if (gameId === 'connectFour' && mode === 'ai' && difficulty === 'hard') {
+      // Owner ruling: the human always starts on Easy/Medium; Hard keeps
+      // normal alternation of the starting player between games.
+      const starter = connectFourHardStarter.current;
+      connectFourHardStarter.current = starter === 0 ? 1 : 0;
+      if (starter === 1)
+        controller.current = {
+          ...controller.current,
+          state: { ...controller.current.state, turn: 1 },
+        };
+    }
     const session: OfflineSession = {
       id,
       controller,
       difficulty,
+      connectFour:
+        gameId === 'connectFour' && mode === 'ai' ? { takebacks: 0 } : undefined,
       chessAi:
         gameId === 'chess' && mode === 'ai'
           ? normalizeChessAiSessionConfig(chessAi)
@@ -1188,7 +1280,29 @@ function ArenaApp({
                     : offline?.controller.mode === 'ai' && current.turn === 1)
                 }
                 pending={isOnline && busy}
-                canUndo={!isOnline && !!offline?.controller.history.length}
+                canUndo={
+                  !isOnline &&
+                  (offline?.controller.current.state.gameId === 'connectFour' &&
+                  offline?.controller.mode === 'ai'
+                    ? connectFourCanTakeback(offline)
+                    : !!offline?.controller.history.length)
+                }
+                takebacksLeft={
+                  offline?.controller.current.state.gameId === 'connectFour' &&
+                  offline?.controller.mode === 'ai' &&
+                  offline?.difficulty === 'medium'
+                    ? Math.max(0, 3 - (offline.connectFour?.takebacks ?? 0))
+                    : null
+                }
+                connectFourLoss={
+                  offline?.controller.current.state.gameId === 'connectFour' &&
+                  offline?.controller.mode === 'ai' &&
+                  local?.result?.winner === 1
+                    ? analyzeConnectFourLoss(
+                        offline.controller.current.state as ConnectFourState,
+                      )
+                    : null
+                }
                 sound={settings.sound}
                 connectionStatus={status}
                 disconnected={
@@ -1224,6 +1338,21 @@ function ArenaApp({
                 onMove={makeMove}
                 onUndo={() => {
                   try {
+                    if (
+                      offline!.controller.current.state.gameId === 'connectFour' &&
+                      offline!.controller.mode === 'ai'
+                    ) {
+                      if (offline!.controller.takeback()) {
+                        const meta = (offline!.connectFour ??= { takebacks: 0 });
+                        meta.takebacks += 1;
+                        // A rated Medium game becomes casual at the first
+                        // take-back (recorded; offline AI games carry no Elo
+                        // delta in this platform, so nothing else changes).
+                        if (offline!.difficulty === 'medium') meta.casual = true;
+                        syncOffline();
+                      }
+                      return;
+                    }
                     offline!.controller.undo();
                     if (offline!.controller.current.state.gameId === 'chess') {
                       const state = offline!.controller.current.state as ChessState;
