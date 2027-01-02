@@ -34,10 +34,25 @@ interface Props {
   chessPlan?: ChessPlanHint | null;
   chessGuidance?: ChessGuidanceSuggestion | null;
   chessGuidanceReveal?: 'cue' | 'piece' | 'move';
+  connectFourBoard?: {
+    moveNumbers?: boolean;
+    onJumpToPly?: (ply: number) => void;
+    threatsMode?: 'on' | 'off' | 'toggle';
+  };
 }
 export const gameViews: Record<string, (props: Props) => React.ReactNode> = {
   nineMensMorris: (props) => <MorrisBoard {...props} state={props.state as MorrisState} />,
-  connectFour: (props) => <ConnectFourBoard {...props} state={props.state as ConnectFourState} />,
+  connectFour: (props) => (
+    <ConnectFourBoard
+      state={props.state as ConnectFourState}
+      disabled={props.disabled}
+      onMove={props.onMove}
+      t={props.t}
+      moveNumbers={props.connectFourBoard?.moveNumbers}
+      onJumpToPly={props.connectFourBoard?.onJumpToPly}
+      threatsMode={props.connectFourBoard?.threatsMode}
+    />
+  ),
   gomoku: (props) => <GomokuBoard {...props} state={props.state as GomokuState} />,
   checkers: (props) => <CheckersBoard {...props} state={props.state as CheckersState} />,
   reversi: (props) => <ReversiBoard {...props} state={props.state as ReversiState} />,
