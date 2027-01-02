@@ -54,6 +54,9 @@ import { MatchPage } from './MatchPage.tsx';
 import { requestConnectFourAiMove, type AiWorkerLike } from './connectFourAi.ts';
 import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
 import { analyzeConnectFourLoss } from '../../../packages/games/connect-four/review.ts';
+import type { DigitalGameState } from '../../../packages/games/digital-game/state.ts';
+import { digitalCanTakeback as digitalTakebackAllowed } from '../../../packages/games/digital-game/takeback.ts';
+import { requestDigitalAiMove } from './digitalAi.ts';
 import { ChessTrainerPage } from './ChessTrainerPage.tsx';
 import { ChessArchivePage } from './ChessArchivePage.tsx';
 import { LanPage } from './LanPage.tsx';
@@ -112,6 +115,12 @@ interface ConnectFourSessionMeta {
   /** The worker-recovery notice is shown at most once per game. */
   recoveredNotice?: boolean;
 }
+/** Per-session Digital Game vs-AI bookkeeping (take-backs, recovery notice). */
+interface DigitalSessionMeta {
+  takebacks: number;
+  /** The worker-recovery notice is shown at most once per game. */
+  recoveredNotice?: boolean;
+}
 interface OfflineSession {
   id: string;
   controller: OfflineMatch;
@@ -119,6 +128,7 @@ interface OfflineSession {
   chessAi?: ChessAiSessionConfig;
   chessJournal?: ChessMoveJournal;
   connectFour?: ConnectFourSessionMeta;
+  digital?: DigitalSessionMeta;
 }
 interface SavedOffline {
   id: string;
@@ -128,6 +138,7 @@ interface SavedOffline {
   chessAi?: ChessAiSessionConfig;
   chessJournal?: ChessMoveJournal;
   connectFour?: ConnectFourSessionMeta;
+  digital?: DigitalSessionMeta;
   current: OfflineSnapshot;
   history: OfflineSnapshot[];
 }
@@ -140,6 +151,24 @@ function connectFourCanTakeback(session: OfflineSession | null): boolean {
     return false;
   const limit = controller.game.aiTakebacks?.[difficulty] ?? 0;
   return limit > (session.connectFour?.takebacks ?? 0) && controller.history.length >= 2;
+}
+/**
+ * Whether a Digital Game AI take-back is currently available and in budget.
+ * Unlike Connect Four it is also offered while the AI is still thinking
+ * (the pending reply is cancelled and one ply is popped), and the game's
+ * own guard decides from the move history: never after the player's own
+ * draw, timeout penalty, or pass, and never with a draft open.
+ */
+function digitalCanTakeback(session: OfflineSession | null): boolean {
+  if (!session || session.controller.mode !== 'ai') return false;
+  const { controller, difficulty } = session;
+  const state = controller.current.state;
+  if (state.gameId !== 'digitalGame' || controller.current.result) return false;
+  const limit = controller.game.aiTakebacks?.[difficulty] ?? 0;
+  if (limit <= (session.digital?.takebacks ?? 0)) return false;
+  if (!digitalTakebackAllowed(state as DigitalGameState)) return false;
+  // Two plies to pop once the AI replied; one while its reply is pending.
+  return controller.history.length >= (state.turn === 0 ? 2 : 1);
 }
 export default function App() {
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -378,6 +407,7 @@ function ArenaApp({
       chessAi: session.chessAi,
       chessJournal: session.chessJournal,
       connectFour: session.connectFour,
+      digital: session.digital,
       current: session.controller.current,
       history: session.controller.history.slice(-200),
     } satisfies SavedOffline);
@@ -598,6 +628,7 @@ function ArenaApp({
             controller,
             difficulty: saved.difficulty,
             connectFour: saved.connectFour,
+            digital: saved.digital,
             chessAi:
               saved.gameId === 'chess' && saved.mode === 'ai'
                 ? normalizeChessAiSessionConfig(saved.chessAi)
@@ -674,6 +705,48 @@ function ArenaApp({
     const sessionId = offline.id,
       ply = localState.ply,
       requestId = crypto.randomUUID();
+    if (localState.gameId === 'digitalGame') {
+      // The Digital Game runs the recovery ladder (digitalAi.ts): the AI
+      // always moves, even when the worker crashes, hangs, or answers late.
+      // A take-back while the AI thinks changes the state, which cancels
+      // this effect run and discards the pending reply.
+      let cancelled = false;
+      void requestDigitalAiMove(localState as DigitalGameState, offline.difficulty, {
+        createWorker: () =>
+          new Worker(new URL('./ai.worker.ts', import.meta.url), {
+            type: 'module',
+          }) as unknown as AiWorkerLike,
+      })
+        .then((result) => {
+          if (cancelled || !result) return;
+          const current = offlineRef.current;
+          if (
+            !current ||
+            current.id !== sessionId ||
+            current.controller.current.state.ply !== ply
+          )
+            return;
+          if (result.step >= 3 && !current.digital?.recoveredNotice) {
+            current.digital = {
+              takebacks: 0,
+              ...current.digital,
+              recoveredNotice: true,
+            };
+            notify('digitalAiRecovered');
+          }
+          try {
+            current.controller.move(result.move);
+            feedback(settingsRef.current);
+            syncOffline();
+          } catch (e) {
+            notify(e);
+          }
+        })
+        .catch(() => notify('ai-error'));
+      return () => {
+        cancelled = true;
+      };
+    }
     if (localState.gameId === 'connectFour') {
       // Connect Four runs the recovery ladder (connectFourAi.ts): the AI
       // always moves, even when the worker crashes, hangs, or answers late.
@@ -833,6 +906,7 @@ function ArenaApp({
       difficulty,
       connectFour:
         gameId === 'connectFour' && mode === 'ai' ? { takebacks: 0 } : undefined,
+      digital: gameId === 'digitalGame' && mode === 'ai' ? { takebacks: 0 } : undefined,
       chessAi:
         gameId === 'chess' && mode === 'ai'
           ? normalizeChessAiSessionConfig(chessAi)
@@ -1285,14 +1359,21 @@ function ArenaApp({
                   (offline?.controller.current.state.gameId === 'connectFour' &&
                   offline?.controller.mode === 'ai'
                     ? connectFourCanTakeback(offline)
-                    : !!offline?.controller.history.length)
+                    : offline?.controller.current.state.gameId === 'digitalGame' &&
+                        offline?.controller.mode === 'ai'
+                      ? digitalCanTakeback(offline)
+                      : !!offline?.controller.history.length)
                 }
                 takebacksLeft={
                   offline?.controller.current.state.gameId === 'connectFour' &&
                   offline?.controller.mode === 'ai' &&
                   offline?.difficulty === 'medium'
                     ? Math.max(0, 3 - (offline.connectFour?.takebacks ?? 0))
-                    : null
+                    : offline?.controller.current.state.gameId === 'digitalGame' &&
+                        offline?.controller.mode === 'ai' &&
+                        offline?.difficulty === 'medium'
+                      ? Math.max(0, 3 - (offline.digital?.takebacks ?? 0))
+                      : null
                 }
                 connectFourLoss={
                   offline?.controller.current.state.gameId === 'connectFour' &&
@@ -1349,6 +1430,24 @@ function ArenaApp({
                         // take-back (recorded; offline AI games carry no Elo
                         // delta in this platform, so nothing else changes).
                         if (offline!.difficulty === 'medium') meta.casual = true;
+                        syncOffline();
+                      }
+                      return;
+                    }
+                    if (
+                      offline!.controller.current.state.gameId === 'digitalGame' &&
+                      offline!.controller.mode === 'ai'
+                    ) {
+                      // While the AI is thinking, its pending reply is
+                      // cancelled by the state change and one ply is popped;
+                      // after it replied, both plies are popped.
+                      const thinking = offline!.controller.current.state.turn !== 0;
+                      const done = thinking
+                        ? offline!.controller.takebackPendingReply()
+                        : offline!.controller.takeback();
+                      if (done) {
+                        const meta = (offline!.digital ??= { takebacks: 0 });
+                        meta.takebacks += 1;
                         syncOffline();
                       }
                       return;

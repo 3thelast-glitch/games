@@ -145,4 +145,25 @@ export class OfflineMatch {
     this.current = { ...snapshot, turnStartedAt: this.now() };
     return true;
   }
+  /**
+   * Take back the human's last move while the AI's reply is still pending
+   * (AI mode only): pops exactly one ply — the human's move — and restores
+   * the full snapshot from before it. Used by games whose AI thinks
+   * asynchronously (the reply can be cancelled instead of waited for).
+   * Never removes the AI's opening move when the AI started the game, and
+   * never available after the game has ended.
+   */
+  takebackPendingReply(): boolean {
+    if (this.mode !== 'ai') throw new RuleError('undo-local-only');
+    if (this.current.result) throw new RuleError('game-over');
+    if (this.current.state.turn === 0) throw new RuleError('not-your-turn');
+    const target = this.current.state.ply - 1;
+    if (target < 0 || this.history.length < 1) return false;
+    const starter = this.history[0].state.turn;
+    if (starter === 1 && target < 1) return false; // would erase the AI's opening move
+    const snapshot = this.history.pop();
+    if (!snapshot) return false;
+    this.current = { ...snapshot, turnStartedAt: this.now() };
+    return true;
+  }
 }

@@ -33,6 +33,14 @@ import type {
   ChessTrainingFocus,
 } from '../../../packages/games/chess/training.ts';
 import type { ConnectFourState } from '../../../packages/games/connect-four/state.ts';
+import type { DigitalGameState } from '../../../packages/games/digital-game/state.ts';
+import { buildDigitalFromHistory } from '../../../packages/games/digital-game/review.ts';
+import {
+  digitalPenaltySummary,
+  digitalTimeoutMarkers,
+  hasCompleteDigitalHistory,
+  latestDigitalTimeout,
+} from '../../../packages/games/digital-game/history.ts';
 import {
   buildConnectFourFromHistory,
   type ConnectFourLossExplanation,
@@ -156,7 +164,9 @@ export function MatchPage(p: MatchPageProps) {
     [chessAssistantTab, setChessAssistantTab] = useState<
       'coach' | 'analysis' | 'opening' | 'repertoire'
     >(p.mode === 'ai' ? 'coach' : 'analysis'),
-    [c4ReviewPly, setC4ReviewPly] = useState<number | null>(null);
+    [c4ReviewPly, setC4ReviewPly] = useState<number | null>(null),
+    [digitalReviewPly, setDigitalReviewPly] = useState<number | null>(null),
+    [penaltyNoticeSeen, setPenaltyNoticeSeen] = useState<number>(-1);
   useLayoutEffect(() => {
     // New matches start at the top instead of inheriting the scrolled library position.
     document.documentElement.scrollTop = 0;
@@ -166,6 +176,8 @@ export function MatchPage(p: MatchPageProps) {
     setResultOpen(true);
     setConfirmation(null);
     setC4ReviewPly(null);
+    setDigitalReviewPly(null);
+    setPenaltyNoticeSeen(-1);
   }, [p.id, p.result?.reason]);
 
   useEffect(() => {
@@ -248,6 +260,22 @@ export function MatchPage(p: MatchPageProps) {
       c4Reviewing && c4State
         ? buildConnectFourFromHistory(c4History, Math.min(c4ReviewPly, c4History.length))
         : p.state;
+  const dgState = p.state.gameId === 'digitalGame' ? (p.state as DigitalGameState) : null,
+    dgHistory = dgState?.history ?? [],
+    dgCompleteHistory = !!dgState && hasCompleteDigitalHistory(dgState),
+    dgReviewing =
+      digitalReviewPly !== null && dgCompleteHistory && dgHistory.length > 1,
+    dgDisplayState =
+      dgReviewing && dgState
+        ? buildDigitalFromHistory(
+            dgState,
+            Math.min(digitalReviewPly, dgHistory.length - 1),
+          )
+        : c4DisplayState,
+    dgTimeout = dgState ? latestDigitalTimeout(dgHistory) : null,
+    dgPenaltyTotals = dgState
+      ? digitalPenaltySummary(dgHistory, dgState.playerCount)
+      : [];
   const clockFor = (player: Seat) =>
     p.result
       ? Math.max(0, p.clocks[player] ?? 0)
@@ -393,8 +421,8 @@ export function MatchPage(p: MatchPageProps) {
             {turnText}
           </div>
           {view({
-            state: c4DisplayState,
-            disabled: p.disabled || c4Reviewing,
+            state: dgDisplayState,
+            disabled: p.disabled || c4Reviewing || dgReviewing,
             onMove: p.onMove,
             t,
             mode: p.mode,
@@ -418,6 +446,13 @@ export function MatchPage(p: MatchPageProps) {
                         : p.mode === 'local'
                           ? 'toggle'
                           : 'off',
+                  }
+                : undefined,
+            digitalBoard:
+              p.state.gameId === 'digitalGame'
+                ? {
+                    turnRemainingMs:
+                      !p.result && !dgReviewing ? clockFor(p.state.turn) : null,
                   }
                 : undefined,
           })}
@@ -473,6 +508,102 @@ export function MatchPage(p: MatchPageProps) {
               </button>
             </div>
           )}
+          {dgState && dgTimeout && dgTimeout.index === dgHistory.length - 1 && !dgReviewing && (
+            <p className="digital-timeout-event" role="status">
+              {t('digitalTimeoutEvent')
+                .replace('{player}', p.players[dgTimeout.seat]?.name ?? '')
+                .replace('{count}', String(dgTimeout.count))}
+            </p>
+          )}
+          {dgState &&
+            dgTimeout &&
+            !p.result &&
+            (p.mode === 'local' || dgTimeout.seat === p.self) &&
+            penaltyNoticeSeen < dgTimeout.index && (
+              <div className="digital-penalty-notice" role="alert">
+                <span>
+                  {t(
+                    dgTimeout.why === 'timeout_draft'
+                      ? 'digitalTimeoutNoticeDraft'
+                      : 'digitalTimeoutNoticeClean',
+                  ).replace('{count}', String(dgTimeout.count))}
+                </span>
+                <button
+                  className="button ghost"
+                  onClick={() => setPenaltyNoticeSeen(dgTimeout.index)}
+                >
+                  {t('digitalNoticeDismiss')}
+                </button>
+              </div>
+            )}
+          {dgReviewing && dgState && (
+            <div className="digital-review">
+              <div className="connect-four-review-controls" dir="ltr">
+                <button
+                  onClick={() => setDigitalReviewPly(0)}
+                  disabled={digitalReviewPly === 0}
+                  aria-label={t('digitalReviewFirst')}
+                >
+                  «
+                </button>
+                <button
+                  onClick={() => setDigitalReviewPly((v) => Math.max(0, (v ?? 0) - 1))}
+                  disabled={digitalReviewPly === 0}
+                  aria-label={t('digitalReviewPrev')}
+                >
+                  ‹
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={dgHistory.length - 1}
+                  value={Math.min(digitalReviewPly, dgHistory.length - 1)}
+                  onChange={(event) => setDigitalReviewPly(Number(event.target.value))}
+                  aria-label={t('digitalReviewGame')}
+                />
+                <button
+                  onClick={() =>
+                    setDigitalReviewPly((v) =>
+                      Math.min(dgHistory.length - 1, (v ?? 0) + 1),
+                    )
+                  }
+                  disabled={digitalReviewPly >= dgHistory.length - 1}
+                  aria-label={t('digitalReviewNext')}
+                >
+                  ›
+                </button>
+                <button
+                  onClick={() => setDigitalReviewPly(dgHistory.length - 1)}
+                  disabled={digitalReviewPly >= dgHistory.length - 1}
+                  aria-label={t('digitalReviewLast')}
+                >
+                  »
+                </button>
+              </div>
+              <div className="digital-review-markers" dir="ltr">
+                {digitalTimeoutMarkers(dgHistory).map((marker) => (
+                  <button
+                    key={marker.index}
+                    className="digital-penalty-marker"
+                    onClick={() => setDigitalReviewPly(marker.index)}
+                    aria-label={t('digitalTimeoutEvent')
+                      .replace('{player}', p.players[marker.seat]?.name ?? '')
+                      .replace('{count}', String(marker.count))}
+                  >
+                    −{marker.count}
+                  </button>
+                ))}
+              </div>
+              <span className="connect-four-review-label">
+                {t('digitalMoveOf')
+                  .replace('{x}', String(Math.min(digitalReviewPly, dgHistory.length - 1)))
+                  .replace('{y}', String(dgHistory.length - 1))}
+              </span>
+              <button className="button ghost" onClick={() => setDigitalReviewPly(null)}>
+                {t('digitalReviewExit')}
+              </button>
+            </div>
+          )}
           {panel(bottomSeat)}
         </div>
         <aside className="match-side">
@@ -499,6 +630,15 @@ export function MatchPage(p: MatchPageProps) {
                   <button disabled={!p.canUndo} onClick={p.onUndo}>
                     <Icon name="undo" />
                     {t('undo')}
+                    {p.takebacksLeft != null && <span> · {p.takebacksLeft}</span>}
+                  </button>
+                )}
+              {p.mode === 'ai' &&
+                p.state.gameId === 'digitalGame' &&
+                p.difficulty !== 'hard' && (
+                  <button disabled={!p.canUndo} onClick={p.onUndo}>
+                    <Icon name="undo" />
+                    {t('digitalTakeBack')}
                     {p.takebacksLeft != null && <span> · {p.takebacksLeft}</span>}
                   </button>
                 )}
@@ -1203,6 +1343,31 @@ export function MatchPage(p: MatchPageProps) {
                 }}
               >
                 {t('connectFourReviewGame')}
+              </button>
+            )}
+            {dgState && dgPenaltyTotals.some((totals) => totals.timeouts > 0) && (
+              <div className="digital-penalty-summary">
+                {dgPenaltyTotals.map((totals, seat) =>
+                  totals.timeouts > 0 ? (
+                    <p key={seat} className="small-muted">
+                      {t('digitalPenaltyLine')
+                        .replace('{player}', p.players[seat]?.name ?? '')
+                        .replace('{timeouts}', String(totals.timeouts))
+                        .replace('{tiles}', String(totals.penaltyTiles))}
+                    </p>
+                  ) : null,
+                )}
+              </div>
+            )}
+            {dgState && dgCompleteHistory && (
+              <button
+                className="button ghost full"
+                onClick={() => {
+                  setResultOpen(false);
+                  setDigitalReviewPly(dgHistory.length - 1);
+                }}
+              >
+                {t('digitalReviewGame')}
               </button>
             )}
             <button

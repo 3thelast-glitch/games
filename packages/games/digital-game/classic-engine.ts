@@ -12,6 +12,7 @@ import {
   projectDigitalState,
   validateDigital,
 } from './rules.ts';
+import { recordClassicHistory } from './history.ts';
 import {
   createDigitalGameForPlayers,
   type CommitMeldIntent,
@@ -185,7 +186,7 @@ export function validateClassicDigital(
   }
 }
 
-export function applyClassicDigital(
+function applyClassicDigitalInternal(
   state: DigitalGameState,
   input: InternalClassicMove,
 ): DigitalGameState {
@@ -212,6 +213,29 @@ export function applyClassicDigital(
   return { ...applyDigital(state, move), manipulationInProgress: false };
 }
 
+/**
+ * Classic apply with move-history recording: every ply-changing move
+ * appends its entry (see history.ts) inside the same state transition, so
+ * offline snapshots and the server's CAS write carry the entry atomically
+ * with the move. Metadata (draft) moves record nothing.
+ */
+export function applyClassicDigital(
+  state: DigitalGameState,
+  input: InternalClassicMove,
+): DigitalGameState {
+  const move = parseClassicDigitalMove(input);
+  const next = applyClassicDigitalInternal(state, input);
+  if (isManipulationMetadataMove(move)) return next;
+  const kind = isTimeoutMove(move)
+    ? ({ type: 'timeout' } as const)
+    : move.type === 'commit'
+      ? ({ type: 'commit' } as const)
+      : move.type === 'pass'
+        ? ({ type: 'pass' } as const)
+        : ({ type: 'draw' } as const);
+  return { ...next, history: recordClassicHistory(state, kind, next) };
+}
+
 export function classicDigitalLegalMoves(state: DigitalGameState): ClassicDigitalGameMove[] {
   if (state.winner !== null || state.drawReason) return [];
   const commits = digitalLegalMoves(state).filter(
@@ -225,6 +249,7 @@ export const classicDigitalGameEngine: RulesEngine<DigitalGameState, InternalCla
   minPlayers: 2,
   maxPlayers: 4,
   winReason: 'digital-win',
+  aiTakebacks: { easy: Number.POSITIVE_INFINITY, medium: 3, hard: 0 },
   create: (playerCount = 2) => createDigitalGameForPlayers(playerCount),
   parseMove: parseClassicDigitalMove,
   validate: (state, move) =>

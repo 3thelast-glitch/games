@@ -46,12 +46,41 @@ export interface DigitalGameState extends BaseState {
   manipulationInProgress?: boolean;
   /** Transitional empty-pool pass counter; blocked adjudication still requires the Classic solver. */
   emptyPoolPasses: number;
+  /**
+   * Classic move history, appended by the Classic engine inside the same
+   * apply that changes the state. Optional: rounds started before this
+   * field shipped (and states built by the legacy engine) carry no history
+   * and have no review.
+   */
+  history?: DigitalHistoryEntry[];
 }
 
 export interface CommitMeldIntent {
   id?: string;
   tiles: string[];
 }
+
+/**
+ * One entry of the Classic move history (Claude flow spec §3). The history
+ * is the penalty audit trail as well: a timeout draw entry records who was
+ * penalised, when (its position), why, and the actual tile count.
+ * `play.sets` holds only new or changed melds (tile ids, in table order);
+ * replay drops every old meld sharing a tile with a new one, then adds the
+ * new ones — lossless because table tiles never leave the table and every
+ * tile id is unique.
+ */
+export type DigitalHistoryEntry =
+  | { t: 'deal'; racks: string[][]; startingSeat: Seat }
+  | { t: 'play'; seat: Seat; sets: string[][]; openingPoints?: number }
+  | {
+      t: 'draw';
+      seat: Seat;
+      why: 'chosen' | 'timeout' | 'timeout_draft';
+      count: number;
+      /** The drawn tile ids; present only for the seat they belong to. */
+      tiles?: string[];
+    }
+  | { t: 'pass'; seat: Seat };
 
 /** Legacy engine move shape. The Classic adapter adds an explicit `pass` command. */
 export type DigitalGameMove =
